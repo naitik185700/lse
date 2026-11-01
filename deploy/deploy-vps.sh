@@ -93,12 +93,15 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cache_bypass $http_upgrade;
+        add_header Cache-Control "public, max-age=0, must-revalidate" always;
     }
 
     location /_next/static {
         proxy_pass http://127.0.0.1:3005;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
         proxy_cache_bypass $http_upgrade;
-        expires 365d;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
         access_log off;
     }
 }
