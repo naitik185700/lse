@@ -2,7 +2,7 @@
 # ==============================================================================
 # Loan Settle Experts — Production VPS Deployment Script
 # Public Site: https://loansettlementexpert.in (Port 3005)
-# Admin Panel: https://admin.loansettlementexpert.in (Port 1212)
+# Admin Panel: https://admin.loansettlementexpert.in (Port 3006)
 # Target VPS:  46.202.160.208
 # ==============================================================================
 set -euo pipefail
@@ -15,7 +15,7 @@ REPO_URL="https://github.com/naitik185700/lse.git"
 echo "==================================================================="
 echo "  LOAN SETTLE EXPERTS — VPS PRODUCTION DEPLOYMENT"
 echo "  Public: loansettlementexpert.in (3005)"
-echo "  Admin:  admin.loansettlementexpert.in (1212)"
+echo "  Admin:  admin.loansettlementexpert.in (3006)"
 echo "==================================================================="
 
 # 1. Update OS Packages & Prerequisites
@@ -115,11 +115,20 @@ npm run seed:admin
 CI=true npm run build
 cd "$APP_DIR"
 
-# 7. PM2 Process Launch (Public :3005 + Admin :1212)
+# 7. PM2 Process Launch (Public :3005 + Admin :3006)
 echo -e "\n[6/7] Starting/reloading PM2 processes..."
+pm2 delete loan-settle-admin >/dev/null 2>&1 || true
 pm2 startOrReload deploy/ecosystem.config.cjs --update-env
 pm2 save
 pm2 startup systemd -u root --hp /root || true
+
+# Verify Admin app responds on 3006 with Loan Settle Experts branding (not another app)
+sleep 2
+if curl -fsS http://127.0.0.1:3006/login | grep -qi "Loan Settle Experts"; then
+    echo "✓ Verified loan-settle-admin serving Loan Settle Experts on 127.0.0.1:3006"
+else
+    echo "⚠ Warning: 127.0.0.1:3006 check did not match Loan Settle Experts. Inspect: pm2 logs loan-settle-admin"
+fi
 
 # 8. Configure Nginx Reverse Proxy + Let's Encrypt SSL
 echo -e "\n[7/7] Configuring Nginx for main site and admin.loansettlementexpert.in..."
@@ -176,7 +185,7 @@ server {
     add_header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet" always;
 
     location / {
-        proxy_pass http://127.0.0.1:1212;
+        proxy_pass http://127.0.0.1:3006;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -208,7 +217,7 @@ echo -e "\n==================================================================="
 echo "✓ DEPLOYMENT COMPLETED!"
 echo "==================================================================="
 echo "Public Site: https://loansettlementexpert.in (Port 3005)"
-echo "Admin Panel: https://admin.loansettlementexpert.in (Port 1212)"
+echo "Admin Panel: https://admin.loansettlementexpert.in (Port 3006)"
 if [ "$CREATED_SECRETS" = true ] && [ -n "$GENERATED_ADMIN_PASS" ]; then
     echo "-------------------------------------------------------------------"
     echo "INITIAL SUPER ADMIN BOOTSTRAP CREDENTIALS (save securely now!):"

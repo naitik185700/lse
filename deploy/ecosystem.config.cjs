@@ -18,15 +18,15 @@ module.exports = {
     },
     {
       name: 'loan-settle-admin',
-      script: 'npm',
-      args: 'start -- -p 1212',
+      script: 'node_modules/.bin/next',
+      args: 'start -p 3006',
       cwd: '/var/www/loansettlementexpert/admin',
       autorestart: true,
       watch: false,
       max_memory_restart: '800M',
       env: {
         NODE_ENV: 'production',
-        PORT: 1212,
+        PORT: 3006,
         PUBLIC_SITE_URL: 'http://127.0.0.1:3005',
         LSE_DATA_DIR: '/var/www/loansettlementexpert/data',
       },
