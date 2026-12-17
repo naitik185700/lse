@@ -106,13 +106,13 @@ fi
 echo -e "\n[4/7] Installing dependencies and building public website..."
 cd "$APP_DIR"
 npm install
-npm run build
+CI=true npm run build
 
 echo -e "\n[5/7] Installing dependencies, seeding admin, and building Admin Control Center..."
 cd "$ADMIN_DIR"
 npm install
 npm run seed:admin
-npm run build
+CI=true npm run build
 cd "$APP_DIR"
 
 # 7. PM2 Process Launch (Public :3005 + Admin :1212)
