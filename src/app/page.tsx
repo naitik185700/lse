@@ -9,39 +9,43 @@ import StatsSection from "@/components/home/StatsSection";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
 import FaqSection from "@/components/home/FaqSection";
 import ConsultationCta from "@/components/home/ConsultationCta";
+import { getCmsData } from "@/lib/cmsData";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const cms = await getCmsData();
+  const sec = cms.homepageSectionConfig;
+
   return (
     <>
-      {/* 1. Hero Section */}
-      <HeroSlider />
+      {sec.heroEnabled && <HeroSlider slides={cms.heroSlides} siteConfig={cms.siteConfig} />}
 
-      {/* 2. About Us */}
-      <AboutSection />
+      {sec.aboutEnabled && (
+        <AboutSection paragraphs={cms.aboutParagraphs} title={sec.aboutTitle} />
+      )}
 
-      {/* 3. Expert Loan Settlement Solutions Calculator */}
-      <LoanCalculator />
+      {sec.calculatorEnabled && <LoanCalculator defaults={cms.calculatorDefaults} />}
 
-      {/* 4. Debt Resolution Services */}
-      <ServicesSection />
+      {sec.servicesEnabled && <ServicesSection services={cms.homepageServices} />}
 
-      {/* 5. Comprehensive Debt Resolution Guide */}
-      <SettlementGuideSection />
+      {sec.guideEnabled && <SettlementGuideSection />}
 
-      {/* 6. Loan Settlement Journey */}
-      <JourneySection />
+      {sec.journeyEnabled && <JourneySection steps={cms.journeySteps} />}
 
-      {/* 7. Existing Business Statistics */}
-      <StatsSection />
+      {sec.statsEnabled && <StatsSection stats={cms.businessStats} />}
 
-      {/* 8. Client Testimonials */}
-      <TestimonialsSection />
+      {sec.testimonialsEnabled && (
+        <TestimonialsSection testimonials={cms.homepageTestimonials} />
+      )}
 
-      {/* 9. Frequently Asked Questions */}
-      <FaqSection maxItems={6} />
+      {sec.faqEnabled && <FaqSection maxItems={6} faqs={cms.faqs} />}
 
-      {/* 10. Contact or Consultation CTA */}
-      <ConsultationCta />
+      {sec.ctaEnabled && (
+        <ConsultationCta
+          siteConfig={cms.siteConfig}
+          title={sec.ctaTitle}
+          subtitle={sec.ctaSubtitle}
+        />
+      )}
     </>
   );
 }

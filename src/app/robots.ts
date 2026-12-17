@@ -1,13 +1,14 @@
 import { MetadataRoute } from "next";
-import { SITE_CONFIG } from "@/data/siteData";
+import { getCmsData } from "@/lib/cmsData";
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const cms = await getCmsData();
   return {
     rules: {
       userAgent: "*",
       allow: "/",
       disallow: ["/api/"],
     },
-    sitemap: `${SITE_CONFIG.url}/sitemap.xml`,
+    sitemap: `${cms.siteConfig.url}/sitemap.xml`,
   };
 }

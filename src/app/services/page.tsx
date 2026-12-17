@@ -3,23 +3,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
-import { SERVICES } from "@/data/services";
-import { SITE_CONFIG } from "@/data/siteData";
 import ConsultationCta from "@/components/home/ConsultationCta";
+import { getCmsData } from "@/lib/cmsData";
 
-export const metadata: Metadata = {
-  title: "Debt Resolution & Loan Settlement Services in India",
-  description:
-    "Legal loan settlement services across India: personal loans, credit card debt, business dues, vehicle loans, and anti-harassment protection.",
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/services`,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsData();
+  return {
+    title: `Debt Resolution & Loan Settlement Services in India`,
+    description:
+      "Legal loan settlement services across India: personal loans, credit card debt, business dues, vehicle loans, and anti-harassment protection.",
+    alternates: {
+      canonical: `${cms.siteConfig.url}/services`,
+    },
+  };
+}
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const cms = await getCmsData();
+  const services = cms.services.filter((s) => s.active !== false);
+
   return (
     <div className="bg-white">
-      {/* Header Banner */}
       <section className="bg-gradient-to-r from-[#0B1B28] to-[#142B3B] text-white py-16 sm:py-20 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
@@ -37,11 +41,10 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      {/* Services Grid (All 11 services) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <h2 className="sr-only">Specialized Debt Resolution & Settlement Services</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {SERVICES.map((service) => {
+          {services.map((service) => {
             const introPara = service.sections?.[0]?.paragraphs?.[0] || "";
             const bullets = service.sections?.[0]?.items?.slice(0, 3) || [];
 
@@ -102,7 +105,7 @@ export default function ServicesPage() {
         </div>
       </div>
 
-      <ConsultationCta />
+      <ConsultationCta siteConfig={cms.siteConfig} />
     </div>
   );
 }

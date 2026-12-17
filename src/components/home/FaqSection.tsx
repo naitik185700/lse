@@ -2,15 +2,20 @@ import React from "react";
 import Link from "next/link";
 import { ChevronDown, HelpCircle, ArrowRight } from "lucide-react";
 import { ALL_FAQS } from "@/data/siteData";
+import type { FAQItem } from "@shared/types/domain";
 
-export default function FaqSection({ maxItems = 6 }: { maxItems?: number }) {
-  const displayFaqs = maxItems ? ALL_FAQS.slice(0, maxItems) : ALL_FAQS;
+export default function FaqSection({
+  maxItems = 6,
+  faqs = ALL_FAQS,
+}: {
+  maxItems?: number;
+  faqs?: FAQItem[];
+}) {
+  const displayFaqs = maxItems ? faqs.slice(0, maxItems) : faqs;
 
   return (
     <section id="faqs" className="py-16 sm:py-24 bg-[#F7F8FA] border-t border-slate-200">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#142B3B]/10 text-[#142B3B] text-xs font-semibold mb-3">
             <HelpCircle className="w-3.5 h-3.5 text-[#B69A6A]" />
@@ -24,11 +29,10 @@ export default function FaqSection({ maxItems = 6 }: { maxItems?: number }) {
           </p>
         </div>
 
-        {/* Semantic FAQ Accordion List - 100% Crawlable for SEO & Users */}
         <div className="space-y-3.5">
           {displayFaqs.map((faq, idx) => (
             <details
-              key={idx}
+              key={faq.id || idx}
               open={idx === 0}
               className="group bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden transition-colors"
             >
@@ -46,17 +50,15 @@ export default function FaqSection({ maxItems = 6 }: { maxItems?: number }) {
           ))}
         </div>
 
-        {/* Bottom CTA to all 25 FAQs */}
         <div className="mt-10 text-center">
           <Link
             href="/faq"
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#142B3B] hover:text-[#B69A6A] transition-colors group"
           >
-            <span>View All 25 Common Questions & Answers</span>
+            <span>View All {faqs.length} Common Questions & Answers</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#B69A6A]" />
           </Link>
         </div>
-
       </div>
     </section>
   );

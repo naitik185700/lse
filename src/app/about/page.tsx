@@ -1,23 +1,26 @@
 import React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ShieldCheck, Scale, Award, Users, CheckCircle2, ArrowRight } from "lucide-react";
-import { ABOUT_PAGE_SECTIONS, SITE_CONFIG } from "@/data/siteData";
+import { ShieldCheck, Scale, Award, Users, CheckCircle2 } from "lucide-react";
 import ConsultationCta from "@/components/home/ConsultationCta";
+import { getCmsData } from "@/lib/cmsData";
 
-export const metadata: Metadata = {
-  title: "About Us | Loan Settlement Expert India",
-  description:
-    "Learn about Loan Settlement Expert, our mission, legal advisory, and how we help borrowers resolve debt and stop recovery harassment across India.",
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/about`,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsData();
+  return {
+    title: `About Us | ${cms.siteConfig.name} India`,
+    description:
+      "Learn about Loan Settlement Expert, our mission, legal advisory, and how we help borrowers resolve debt and stop recovery harassment across India.",
+    alternates: {
+      canonical: `${cms.siteConfig.url}/about`,
+    },
+  };
+}
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const cms = await getCmsData();
+
   return (
     <div className="bg-white">
-      {/* Page Header Banner */}
       <section className="bg-gradient-to-r from-[#0B1B28] to-[#142B3B] text-white py-16 sm:py-20 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
@@ -26,7 +29,7 @@ export default function AboutPage() {
               <span>Legal Advisory & Debt Resolution</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              About Loan Settlement Expert
+              About {cms.siteConfig.name}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
               Dedicated to restoring financial dignity, protecting borrower rights under RBI norms, and delivering lawful debt settlement solutions across India.
@@ -35,13 +38,10 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Main Content Sections */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-16">
-        {ABOUT_PAGE_SECTIONS.map((sec, idx) => (
+        {cms.aboutPageSections.map((sec, idx) => (
           <section key={idx} className="border-b border-slate-100 pb-12 last:border-b-0">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#142B3B] mb-4">
-              {sec.title}
-            </h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#142B3B] mb-4">{sec.title}</h2>
             <div className="w-16 h-1 bg-[#B69A6A] rounded-full mb-6" />
 
             {sec.paragraphs.length > 0 && (
@@ -55,7 +55,10 @@ export default function AboutPage() {
             {sec.items && sec.items.length > 0 && (
               <ul className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {sec.items.map((item, iIdx) => (
-                  <li key={iIdx} className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F7F8FA] border border-slate-200 text-xs sm:text-sm text-[#263443]">
+                  <li
+                    key={iIdx}
+                    className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F7F8FA] border border-slate-200 text-xs sm:text-sm text-[#263443]"
+                  >
                     <CheckCircle2 className="w-4 h-4 text-[#B69A6A] flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
@@ -65,7 +68,6 @@ export default function AboutPage() {
           </section>
         ))}
 
-        {/* Core Principles */}
         <div className="bg-[#F7F8FA] p-8 sm:p-10 rounded-2xl border border-slate-200">
           <h3 className="text-xl font-bold text-[#142B3B] mb-6 text-center">
             Our Guiding Pillars of Service
@@ -96,7 +98,7 @@ export default function AboutPage() {
         </div>
       </div>
 
-      <ConsultationCta />
+      <ConsultationCta siteConfig={cms.siteConfig} />
     </div>
   );
 }

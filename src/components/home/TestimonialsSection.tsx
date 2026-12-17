@@ -2,16 +2,21 @@ import React from "react";
 import Link from "next/link";
 import { Quote, MapPin, ArrowRight, Star } from "lucide-react";
 import { HOMEPAGE_TESTIMONIALS } from "@/data/siteData";
+import type { Testimonial } from "@shared/types/domain";
 
-export default function TestimonialsSection() {
+export default function TestimonialsSection({
+  testimonials = HOMEPAGE_TESTIMONIALS,
+}: {
+  testimonials?: Testimonial[];
+}) {
   return (
     <section className="py-16 sm:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
-            <span className="text-xs font-semibold text-[#B69A6A] uppercase tracking-wider">Verified Stories</span>
+            <span className="text-xs font-semibold text-[#B69A6A] uppercase tracking-wider">
+              Verified Stories
+            </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-[#142B3B] mt-1 tracking-tight">
               What Our Clients Say
             </h2>
@@ -29,15 +34,13 @@ export default function TestimonialsSection() {
           </Link>
         </div>
 
-        {/* Testimonials Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {HOMEPAGE_TESTIMONIALS.map((t, idx) => (
+          {testimonials.slice(0, 4).map((t, idx) => (
             <div
-              key={idx}
+              key={t.id || idx}
               className="bg-[#F7F8FA] p-6 rounded-2xl border border-slate-200 flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow"
             >
               <div>
-                {/* Quote Icon & Stars */}
                 <div className="flex items-center justify-between mb-4">
                   <Quote className="w-7 h-7 text-[#B69A6A]/40" />
                   <div className="flex items-center gap-1 text-amber-600 font-semibold text-xs bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/80">
@@ -46,13 +49,11 @@ export default function TestimonialsSection() {
                   </div>
                 </div>
 
-                {/* Quote Text */}
                 <p className="text-xs sm:text-sm text-[#263443] leading-relaxed italic">
                   &ldquo;{t.quote}&rdquo;
                 </p>
               </div>
 
-              {/* Author Info */}
               <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-[#142B3B]">{t.name}</h3>
@@ -68,7 +69,6 @@ export default function TestimonialsSection() {
             </div>
           ))}
         </div>
-
       </div>
     </section>
   );

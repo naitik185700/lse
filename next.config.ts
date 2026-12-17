@@ -24,6 +24,9 @@ const legacyRedirects = [
 ];
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    root: __dirname,
+  },
   async redirects() {
     return legacyRedirects;
   },

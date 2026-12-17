@@ -3,116 +3,107 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { 
-  ArrowRight, 
-  Phone, 
-  ShieldCheck, 
-  Scale, 
-  HeartHandshake, 
+import {
+  ArrowRight,
+  Phone,
+  ShieldCheck,
+  Scale,
+  HeartHandshake,
   FileCheck,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
 } from "lucide-react";
 import { HERO_SLIDES, SITE_CONFIG } from "@/data/siteData";
+import type { HeroSlide, SiteConfig } from "@shared/types/domain";
 
-export default function HeroSlider() {
+export default function HeroSlider({
+  slides = HERO_SLIDES,
+  siteConfig = SITE_CONFIG,
+}: {
+  slides?: HeroSlide[];
+  siteConfig?: SiteConfig;
+}) {
+  const safeSlides = slides.length > 0 ? slides : HERO_SLIDES;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [mounted, setMounted] = useState(false);
+
+  const activeIndex = currentSlide % safeSlides.length;
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || safeSlides.length <= 1) return;
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      setCurrentSlide((prev) => (prev + 1) % safeSlides.length);
     }, 6000);
     return () => clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, safeSlides.length]);
 
   const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    setCurrentSlide((prev) => (prev + 1) % safeSlides.length);
   };
 
   const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+    setCurrentSlide((prev) => (prev - 1 + safeSlides.length) % safeSlides.length);
   };
 
   return (
-    <section 
+    <section
       className="relative min-h-[640px] lg:min-h-[700px] text-white overflow-hidden py-16 sm:py-24 lg:py-28 flex items-center bg-[#0B1B28]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Hero Section"
     >
-      {/* Dynamic Background Image Layers with Smooth Transitions */}
-      {HERO_SLIDES.map((slide, idx) => {
-        if (!mounted && idx !== 0) return null;
-        return (
-          <div
-            key={idx}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              currentSlide === idx ? "opacity-100 z-0" : "opacity-0 -z-10"
-            }`}
-          >
-            <Image
-              src={slide.image}
-              alt={slide.title}
-              width={1920}
-              height={1080}
-              priority={idx === 0}
-              fetchPriority={idx === 0 ? "high" : "auto"}
-              sizes="100vw"
-              className="w-full h-full object-cover object-center lg:object-right scale-105 transition-transform duration-7000 ease-out"
-            />
-          </div>
-        );
-      })}
+      {/* Background Image Layers */}
+      {safeSlides.map((slide, idx) => (
+        <div
+          key={slide.id || idx}
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            activeIndex === idx ? "opacity-100 z-0" : "opacity-0 -z-10 pointer-events-none"
+          }`}
+        >
+          <Image
+            src={slide.image}
+            alt={slide.title}
+            width={1920}
+            height={1080}
+            priority={idx === 0}
+            fetchPriority={idx === 0 ? "high" : "auto"}
+            sizes="100vw"
+            className="w-full h-full object-cover object-center lg:object-right scale-105 transition-transform duration-7000 ease-out"
+          />
+        </div>
+      ))}
 
-      {/* Layered Gradient Overlays for High Legibility & Professional Feel */}
-      {/* 1. Deep Navy to Translucent Gradient (Text readability on left) */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#0B1B28] via-[#0B1B28]/90 to-[#0B1B28]/40 z-1" />
-
-      {/* 2. Top and Bottom subtle fades */}
       <div className="absolute inset-0 bg-gradient-to-t from-[#0B1B28] via-transparent to-[#0B1B28]/60 z-1" />
-
-      {/* 3. Subtle Ambient Warm Accent Glow */}
       <div className="absolute top-1/4 left-10 w-96 h-96 bg-[#B69A6A]/15 rounded-full blur-3xl pointer-events-none z-1" />
 
       {/* Foreground Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          
-          {/* Left Column: Headlines & CTAs (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
-            
-            {/* Trust Pill */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs text-slate-100 shadow-sm">
               <ShieldCheck className="w-4 h-4 text-[#B69A6A]" />
-              <span className="font-semibold tracking-wide">Professional Loan Settlement & Legal Advisory</span>
+              <span className="font-semibold tracking-wide">
+                Professional Loan Settlement & Legal Advisory
+              </span>
             </div>
 
-            {/* Dynamic Slider Content */}
             <div className="min-h-[170px] sm:min-h-[200px] flex flex-col justify-center">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight drop-shadow-sm">
-                {HERO_SLIDES[currentSlide].title}
+                {safeSlides[activeIndex].title}
               </h1>
               <p className="mt-4 text-lg sm:text-xl text-[#B69A6A] font-semibold tracking-wide">
-                {HERO_SLIDES[currentSlide].subtitle}
+                {safeSlides[activeIndex].subtitle}
               </p>
             </div>
 
-            {/* Subtext description */}
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl drop-shadow-xs">
               Facing unmanageable EMIs, aggressive recovery agents, or accumulating credit card dues? We provide lawful debt resolution solutions, structured negotiations with banks & NBFCs, and dedicated protection from recovery harassment under RBI guidelines.
             </p>
 
-            {/* Call to Actions */}
             <div className="pt-2 flex flex-wrap items-center gap-4">
               <Link
-                href="/contact"
+                href={safeSlides[activeIndex].ctaHref || "/contact"}
                 className="inline-flex items-center justify-center gap-2.5 bg-[#B69A6A] hover:bg-[#A38756] text-[#0B1B28] px-7 py-3.5 rounded-md font-bold text-sm transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group"
               >
                 <span>Request Free Consultation</span>
@@ -120,15 +111,14 @@ export default function HeroSlider() {
               </Link>
 
               <a
-                href={`tel:${SITE_CONFIG.phoneRaw}`}
+                href={`tel:${siteConfig.phoneRaw}`}
                 className="inline-flex items-center justify-center gap-2.5 bg-black/40 hover:bg-black/60 text-white border border-white/30 px-6 py-3.5 rounded-md font-medium text-sm transition-all backdrop-blur-md"
               >
                 <Phone className="w-4 h-4 text-[#B69A6A]" />
-                <span>Call {SITE_CONFIG.phone}</span>
+                <span>Call {siteConfig.phone}</span>
               </a>
             </div>
 
-            {/* Slider Controls */}
             <div className="pt-4 flex items-center gap-4">
               <button
                 type="button"
@@ -138,15 +128,15 @@ export default function HeroSlider() {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              
+
               <div className="flex items-center gap-2">
-                {HERO_SLIDES.map((_, idx) => (
+                {safeSlides.map((_, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setCurrentSlide(idx)}
                     className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                      currentSlide === idx ? "w-8 bg-[#B69A6A]" : "w-2.5 bg-white/40 hover:bg-white/70"
+                      activeIndex === idx ? "w-8 bg-[#B69A6A]" : "w-2.5 bg-white/40 hover:bg-white/70"
                     }`}
                     aria-label={`Go to slide ${idx + 1}`}
                   />
@@ -164,12 +154,15 @@ export default function HeroSlider() {
             </div>
           </div>
 
-          {/* Right Column: Key Guarantees Card (5 cols) */}
           <div className="lg:col-span-5">
             <div className="bg-[#0B1B28]/85 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-white/20 shadow-2xl space-y-5">
               <div className="border-b border-white/15 pb-4">
-                <span className="text-xs uppercase tracking-wider text-[#B69A6A] font-semibold">Legal & Transparent</span>
-                <h2 className="text-xl font-bold text-white mt-1">Why Borrowers Trust Our Advisory</h2>
+                <span className="text-xs uppercase tracking-wider text-[#B69A6A] font-semibold">
+                  Legal & Transparent
+                </span>
+                <h2 className="text-xl font-bold text-white mt-1">
+                  Why Borrowers Trust Our Advisory
+                </h2>
               </div>
 
               <div className="space-y-4">
@@ -228,7 +221,6 @@ export default function HeroSlider() {
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </section>

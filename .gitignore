@@ -43,3 +43,13 @@ next-env.d.ts
 
 # audit artifacts
 raw_audit/
+
+# shared runtime data & admin app artifacts
+/data/
+/admin/node_modules/
+/admin/.next/
+/admin/out/
+/admin/.env*
+!/admin/.env.example
+/admin/next-env.d.ts
+/admin/*.tsbuildinfo

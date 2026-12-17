@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, Home, Phone, HelpCircle } from "lucide-react";
-import { SITE_CONFIG } from "@/data/siteData";
+import { Home, Phone } from "lucide-react";
 
 export default function NotFound() {
   return (

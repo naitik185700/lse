@@ -9,6 +9,7 @@ interface ZohoFormProps {
   subtitle?: string;
   className?: string;
   showHeader?: boolean;
+  zohoFormUrl?: string;
 }
 
 export default function ZohoForm({
@@ -16,6 +17,7 @@ export default function ZohoForm({
   subtitle = "Fill out the form below and our legal debt advisors will contact you shortly to review your case.",
   className = "",
   showHeader = true,
+  zohoFormUrl,
 }: ZohoFormProps) {
   const [loading, setLoading] = useState(true);
   const [iframeHeight, setIframeHeight] = useState<number>(1500);
@@ -66,9 +68,10 @@ export default function ZohoForm({
   }, []);
 
   // Ensure zf_rszfm=1 is appended to enable Zoho's native responsive height messages
-  const zohoUrl = SITE_CONFIG.zohoFormUrl.includes("?")
-    ? `${SITE_CONFIG.zohoFormUrl}&zf_rszfm=1`
-    : `${SITE_CONFIG.zohoFormUrl}?zf_rszfm=1`;
+  const rawZohoUrl = zohoFormUrl || SITE_CONFIG.zohoFormUrl;
+  const zohoUrl = rawZohoUrl.includes("?")
+    ? `${rawZohoUrl}&zf_rszfm=1`
+    : `${rawZohoUrl}?zf_rszfm=1`;
 
   return (
     <div

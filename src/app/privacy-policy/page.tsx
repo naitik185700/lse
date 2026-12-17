@@ -1,21 +1,25 @@
 import React from "react";
 import type { Metadata } from "next";
 import { ShieldCheck, CheckCircle2 } from "lucide-react";
-import { PRIVACY_SECTIONS, SITE_CONFIG } from "@/data/siteData";
+import { getCmsData } from "@/lib/cmsData";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Loan Settlement Expert",
-  description:
-    "Learn how Loan Settlement Expert protects your personal and financial information. Strict confidentiality, encryption, and data rights across India.",
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/privacy-policy`,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsData();
+  return {
+    title: `Privacy Policy | ${cms.siteConfig.name}`,
+    description:
+      "Learn how Loan Settlement Expert protects your personal and financial information. Strict confidentiality, encryption, and data rights across India.",
+    alternates: {
+      canonical: `${cms.siteConfig.url}/privacy-policy`,
+    },
+  };
+}
 
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
+  const cms = await getCmsData();
+
   return (
     <div className="bg-white">
-      {/* Header Banner */}
       <section className="bg-gradient-to-r from-[#0B1B28] to-[#142B3B] text-white py-16 sm:py-20 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
@@ -33,14 +37,10 @@ export default function PrivacyPolicyPage() {
         </div>
       </section>
 
-      {/* Main Privacy Policy Sections */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-12">
-        {PRIVACY_SECTIONS.map((sec, idx) => (
+        {cms.privacySections.map((sec, idx) => (
           <section key={idx} className="border-b border-slate-100 pb-10 last:border-b-0">
-            <h2 className="text-xl sm:text-2xl font-bold text-[#142B3B] mb-4">
-              {sec.title}
-            </h2>
-
+            <h2 className="text-xl sm:text-2xl font-bold text-[#142B3B] mb-4">{sec.title}</h2>
             {sec.paragraphs.length > 0 && (
               <div className="space-y-3.5 text-sm sm:text-base text-[#263443] leading-relaxed">
                 {sec.paragraphs.map((p, pIdx) => (
@@ -48,7 +48,6 @@ export default function PrivacyPolicyPage() {
                 ))}
               </div>
             )}
-
             {sec.items && sec.items.length > 0 && (
               <ul className="mt-4 space-y-2">
                 {sec.items.map((item, iIdx) => (
@@ -66,8 +65,8 @@ export default function PrivacyPolicyPage() {
           <p className="font-semibold text-[#142B3B] mb-1">Inquiries Regarding Your Data:</p>
           <p>
             For any queries or requests regarding your personal information, please email our Data Officer at{" "}
-            <a href={`mailto:${SITE_CONFIG.email}`} className="text-[#142B3B] font-medium underline">
-              {SITE_CONFIG.email}
+            <a href={`mailto:${cms.siteConfig.email}`} className="text-[#142B3B] font-medium underline">
+              {cms.siteConfig.email}
             </a>
             .
           </p>

@@ -1,15 +1,18 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { HOMEPAGE_SERVICES } from "@/data/homepageServices";
+import type { HomepageService } from "@shared/types/domain";
 
-export default function ServicesSection() {
+export default function ServicesSection({
+  services = HOMEPAGE_SERVICES,
+}: {
+  services?: HomepageService[];
+}) {
   return (
     <section id="services" className="py-16 sm:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#142B3B]/10 text-[#142B3B] text-xs font-semibold mb-3">
             <ShieldCheck className="w-3.5 h-3.5 text-[#B69A6A]" />
@@ -23,14 +26,12 @@ export default function ServicesSection() {
           </p>
         </div>
 
-        {/* Services Grid (3 columns on desktop) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {HOMEPAGE_SERVICES.map((service) => (
+          {services.map((service) => (
             <div
               key={service.slug}
               className="group flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-1"
             >
-              {/* Thumbnail Image Container */}
               <div className="relative h-48 sm:h-52 w-full bg-slate-100 overflow-hidden">
                 <Image
                   src={service.image}
@@ -46,7 +47,6 @@ export default function ServicesSection() {
                 </span>
               </div>
 
-              {/* Content */}
               <div className="p-6 flex-1 flex flex-col justify-between">
                 <div>
                   <h3 className="text-lg font-bold text-[#142B3B] group-hover:text-[#B69A6A] transition-colors">
@@ -57,7 +57,6 @@ export default function ServicesSection() {
                   </p>
                 </div>
 
-                {/* Card Action Link */}
                 <div className="mt-6 pt-4 border-t border-slate-100">
                   <Link
                     href={`/services/${service.slug}`}
@@ -72,7 +71,6 @@ export default function ServicesSection() {
           ))}
         </div>
 
-        {/* Bottom Banner */}
         <div className="mt-16 p-8 rounded-2xl bg-gradient-to-r from-[#142B3B] to-[#0B1B28] text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
           <div className="space-y-1 text-center md:text-left">
             <h3 className="text-xl font-bold">Unsure which settlement solution fits your loan?</h3>
@@ -88,7 +86,6 @@ export default function ServicesSection() {
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
-
       </div>
     </section>
   );

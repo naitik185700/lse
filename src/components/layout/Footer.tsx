@@ -3,20 +3,30 @@ import Link from "next/link";
 import Image from "next/image";
 import { Phone, Mail, MapPin, Clock, ShieldCheck, ArrowUpRight } from "lucide-react";
 import { SITE_CONFIG } from "@/data/siteData";
+import type { FooterConfig, ServiceDetail, SiteConfig } from "@shared/types/domain";
 
-export default function Footer() {
+export default function Footer({
+  siteConfig = SITE_CONFIG,
+  footerConfig,
+  services,
+}: {
+  siteConfig?: SiteConfig;
+  footerConfig?: FooterConfig;
+  services?: ServiceDetail[];
+}) {
+  const activeServices = (services || []).filter((s) => s.active !== false).slice(0, 9);
+
   return (
     <footer className="bg-[#0B1B28] text-white pt-16 pb-8 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Main 4-column footer */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 mb-12">
-          {/* Column 1: Brand & About (4 cols) */}
+          {/* Column 1 */}
           <div className="lg:col-span-4 space-y-4">
             <Link href="/" className="inline-block focus:outline-none">
               <div className="bg-white/5 p-1 rounded inline-block">
                 <Image
-                  src="/images/lsa-logo.webp"
-                  alt="Loan Settlement Expert"
+                  src={siteConfig.logoUrl || "/images/lsa-logo.webp"}
+                  alt={siteConfig.name}
                   width={224}
                   height={56}
                   className="h-10 sm:h-12 w-auto object-contain object-left"
@@ -24,7 +34,8 @@ export default function Footer() {
               </div>
             </Link>
             <p className="text-slate-300 text-sm leading-relaxed pr-2">
-              Loan Settlement Expert is a trusted financial advisory firm specializing in loan settlement solutions, debt relief services, and bank dispute resolution. We help individuals and businesses reduce their outstanding liabilities through strategic negotiations with banks and NBFCs, ensuring legal compliance and financial stability.
+              {footerConfig?.aboutText ||
+                "Loan Settlement Expert is a trusted financial advisory firm specializing in loan settlement solutions, debt relief services, and bank dispute resolution. We help individuals and businesses reduce their outstanding liabilities through strategic negotiations with banks and NBFCs, ensuring legal compliance and financial stability."}
             </p>
             <div className="pt-2 flex items-center gap-2 text-xs text-[#B69A6A]">
               <ShieldCheck className="w-4 h-4 flex-shrink-0" />
@@ -32,7 +43,7 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Column 2: Quick Links (2.5 cols) */}
+          {/* Column 2: Quick Links */}
           <div className="lg:col-span-3 space-y-4">
             <h3 className="text-base font-semibold text-white tracking-wide border-b border-slate-800 pb-2">
               Quick Links
@@ -91,61 +102,34 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: Services (3 cols) */}
+          {/* Column 3: Services */}
           <div className="lg:col-span-3 space-y-4">
             <h3 className="text-base font-semibold text-white tracking-wide border-b border-slate-800 pb-2">
               Settlement Services
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-300">
-              <li>
-                <Link href="/services/loan-settlement-services" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Loan Settlement Services
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/personal-loan-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Personal Loan Settlement
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/credit-card-debt-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Credit Card Debt Settlement
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/business-loan-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Business Loan Settlement
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/application-based-loan-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Application Based Loan Settlement
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/home-loan-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Home Loan Settlement
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/loan-against-property-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Loan Against Property Settlement
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/vehicle-loan-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Vehicle Loan Settlement
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/education-loan-settlement" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
-                  <span className="text-[#B69A6A] text-xs">›</span> Education Loan Settlement
-                </Link>
-              </li>
+              {activeServices.length > 0 ? (
+                activeServices.map((svc) => (
+                  <li key={svc.slug}>
+                    <Link
+                      href={`/services/${svc.slug}`}
+                      className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5"
+                    >
+                      <span className="text-[#B69A6A] text-xs">›</span> {svc.title}
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <li>
+                  <Link href="/services" className="hover:text-[#B69A6A] transition-colors inline-flex items-center gap-1.5">
+                    <span className="text-[#B69A6A] text-xs">›</span> All Settlement Services
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 
-          {/* Column 4: Contact & Office (2 cols) */}
+          {/* Column 4: Contact & Office */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="text-base font-semibold text-white tracking-wide border-b border-slate-800 pb-2">
               Get in Touch
@@ -154,9 +138,9 @@ export default function Footer() {
               <div className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-[#B69A6A] mt-1 flex-shrink-0" />
                 <div>
-                  <p className="text-xs text-slate-400">Helpline</p>
-                  <a href={`tel:${SITE_CONFIG.phoneRaw}`} className="hover:text-[#B69A6A] font-medium text-white">
-                    {SITE_CONFIG.phone}
+                  <p className="text-xs text-slate-400">{footerConfig?.helplineLabel || "Helpline"}</p>
+                  <a href={`tel:${siteConfig.phoneRaw}`} className="hover:text-[#B69A6A] font-medium text-white">
+                    {siteConfig.phone}
                   </a>
                 </div>
               </div>
@@ -165,8 +149,8 @@ export default function Footer() {
                 <Mail className="w-4 h-4 text-[#B69A6A] mt-1 flex-shrink-0" />
                 <div>
                   <p className="text-xs text-slate-400">Email Inquiry</p>
-                  <a href={`mailto:${SITE_CONFIG.email}`} className="hover:text-[#B69A6A] break-all">
-                    {SITE_CONFIG.email}
+                  <a href={`mailto:${siteConfig.email}`} className="hover:text-[#B69A6A] break-all">
+                    {siteConfig.email}
                   </a>
                 </div>
               </div>
@@ -175,7 +159,7 @@ export default function Footer() {
                 <MapPin className="w-4 h-4 text-[#B69A6A] mt-1 flex-shrink-0" />
                 <div>
                   <p className="text-xs text-slate-400">Office Location</p>
-                  <p className="text-white">{SITE_CONFIG.location}</p>
+                  <p className="text-white">{siteConfig.location}</p>
                 </div>
               </div>
 
@@ -183,7 +167,7 @@ export default function Footer() {
                 <Clock className="w-4 h-4 text-[#B69A6A] mt-1 flex-shrink-0" />
                 <div>
                   <p className="text-xs text-slate-400">Consultation Hours</p>
-                  <p className="text-white">Mon – Sat: 9:30 AM – 6:30 PM</p>
+                  <p className="text-white">{siteConfig.consultationHours || "Mon – Sat: 9:30 AM – 6:30 PM"}</p>
                 </div>
               </div>
             </div>
@@ -203,13 +187,14 @@ export default function Footer() {
         {/* Disclaimer Banner */}
         <div className="p-4 sm:p-5 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-400 text-xs leading-relaxed mb-8">
           <p className="font-semibold text-slate-300 mb-1">Legal Disclaimer:</p>
-          <p>{SITE_CONFIG.disclaimer}</p>
+          <p>{footerConfig?.disclaimerText || siteConfig.disclaimer}</p>
         </div>
 
         {/* Copyright and Credits */}
         <div className="border-t border-slate-800/80 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-y-3">
           <p>
-            © {SITE_CONFIG.copyrightYear} {SITE_CONFIG.name}. All rights reserved.
+            {footerConfig?.copyrightText ||
+              `© ${siteConfig.copyrightYear} ${siteConfig.name}. All rights reserved.`}
           </p>
           <div className="flex flex-wrap items-center gap-3 text-slate-400">
             <Link href="/editorial-policy" className="hover:text-[#B69A6A] transition-colors">
@@ -227,12 +212,12 @@ export default function Footer() {
           <p className="flex items-center gap-1">
             <span>Design By</span>
             <a
-              href={SITE_CONFIG.designerUrl}
+              href={siteConfig.designerUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#B69A6A] hover:underline"
             >
-              {SITE_CONFIG.designerCredit}
+              {siteConfig.designerCredit}
             </a>
           </p>
         </div>
