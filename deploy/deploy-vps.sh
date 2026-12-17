@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Loan Settlement Expert — 1-Click Production VPS Deployment Script
-# Target VPS: 46.202.160.208 (Hostinger VPS)
+# Loan Settle Experts — Production VPS Deployment Script
+# Public Site: https://loansettlementexpert.in (Port 3005)
+# Admin Panel: https://admin.loansettlementexpert.in (Port 1212)
+# Target VPS:  46.202.160.208
 # ==============================================================================
 set -euo pipefail
 
 APP_DIR="/var/www/loansettlementexpert"
+ADMIN_DIR="${APP_DIR}/admin"
+DATA_DIR="${APP_DIR}/data"
 REPO_URL="https://github.com/naitik185700/lse.git"
 
 echo "==================================================================="
-echo "  LOAN SETTLEMENT EXPERT — VPS PRODUCTION DEPLOYMENT"
-echo "  Target: $APP_DIR | Internal Port: 3005"
+echo "  LOAN SETTLE EXPERTS — VPS PRODUCTION DEPLOYMENT"
+echo "  Public: loansettlementexpert.in (3005)"
+echo "  Admin:  admin.loansettlementexpert.in (1212)"
 echo "==================================================================="
 
 # 1. Update OS Packages & Prerequisites
-echo -e "\n[1/6] Checking system packages and runtime..."
+echo -e "\n[1/7] Checking system packages and runtime..."
 apt-get update -y
-apt-get install -y git curl wget nginx tar gzip certbot python3-certbot-nginx
+apt-get install -y git curl wget nginx tar gzip certbot python3-certbot-nginx openssl
 
-# 2. Check Node.js
+# 2. Check Node.js >= 20
 if ! command -v node &> /dev/null || [ "$(node -v | cut -d'.' -f1 | tr -d 'v')" -lt 20 ]; then
     echo "Installing Node.js 20 LTS via NodeSource..."
     curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
@@ -33,7 +38,7 @@ if ! command -v pm2 &> /dev/null; then
 fi
 
 # 4. Clone or Pull Application from GitHub
-echo -e "\n[2/6] Syncing code in ${APP_DIR}..."
+echo -e "\n[2/7] Syncing repository in ${APP_DIR}..."
 if [ -d "$APP_DIR/.git" ]; then
     echo "Updating existing repository..."
     cd "$APP_DIR"
@@ -45,43 +50,92 @@ else
     git clone "$REPO_URL" "$APP_DIR"
     cd "$APP_DIR"
 fi
+mkdir -p "$DATA_DIR"
 
-# 5. Production Dependencies & Build
-echo -e "\n[3/6] Installing dependencies and building production bundle..."
+# 5. Provision Production Environment Files if Missing
+echo -e "\n[3/7] Checking .env.local and admin/.env.local secrets..."
+CREATED_SECRETS=false
+GENERATED_ADMIN_PASS=""
+SHARED_REVAL_SECRET=""
+
+if [ -f "${APP_DIR}/.env.local" ]; then
+    SHARED_REVAL_SECRET=$(grep -E '^REVALIDATION_SECRET=' "${APP_DIR}/.env.local" | cut -d'=' -f2- || true)
+fi
+if [ -z "$SHARED_REVAL_SECRET" ] && [ -f "${ADMIN_DIR}/.env.local" ]; then
+    SHARED_REVAL_SECRET=$(grep -E '^REVALIDATION_SECRET=' "${ADMIN_DIR}/.env.local" | cut -d'=' -f2- || true)
+fi
+if [ -z "$SHARED_REVAL_SECRET" ]; then
+    SHARED_REVAL_SECRET=$(openssl rand -hex 32)
+fi
+
+if [ ! -f "${APP_DIR}/.env.local" ]; then
+    cat > "${APP_DIR}/.env.local" << EOF
+NEXT_PUBLIC_SITE_URL=https://loansettlementexpert.in
+LSE_DATA_DIR=${DATA_DIR}
+REVALIDATION_SECRET=${SHARED_REVAL_SECRET}
+CRM_WEBHOOK_URL=
+LEAD_WEBHOOK_URL=
+EOF
+    chmod 600 "${APP_DIR}/.env.local"
+    CREATED_SECRETS=true
+    echo "Created ${APP_DIR}/.env.local"
+fi
+
+if [ ! -f "${ADMIN_DIR}/.env.local" ]; then
+    GENERATED_ADMIN_PASS="LseAdmin@$(openssl rand -hex 6)!"
+    cat > "${ADMIN_DIR}/.env.local" << EOF
+SESSION_SECRET=$(openssl rand -hex 32)
+TOTP_ENCRYPTION_KEY=$(openssl rand -hex 32)
+DOCUMENT_SIGNING_SECRET=$(openssl rand -hex 32)
+REVALIDATION_SECRET=${SHARED_REVAL_SECRET}
+ZOHO_WEBHOOK_SECRET=$(openssl rand -hex 24)
+CRON_SECRET=$(openssl rand -hex 24)
+PUBLIC_SITE_URL=http://127.0.0.1:3005
+LSE_DATA_DIR=${DATA_DIR}
+ADMIN_BOOTSTRAP_EMAIL=admin@loansettlementexpert.in
+ADMIN_BOOTSTRAP_PASSWORD=${GENERATED_ADMIN_PASS}
+OPENAI_API_KEY=
+ENABLE_ZOHO_POLLER=false
+EOF
+    chmod 600 "${ADMIN_DIR}/.env.local"
+    CREATED_SECRETS=true
+    echo "Created ${ADMIN_DIR}/.env.local"
+fi
+
+# 6. Install Dependencies, Seed Admin & Build Both Apps
+echo -e "\n[4/7] Installing dependencies and building public website..."
+cd "$APP_DIR"
 npm install
 npm run build
 
-# 6. PM2 Process Launch
-echo -e "\n[4/6] Starting application with PM2 on port 3005..."
-if pm2 describe loan-settlement-expert &> /dev/null; then
-    pm2 reload loan-settlement-expert --update-env
-else
-    pm2 start deploy/ecosystem.config.cjs
-fi
+echo -e "\n[5/7] Installing dependencies, seeding admin, and building Admin Control Center..."
+cd "$ADMIN_DIR"
+npm install
+npm run seed:admin
+npm run build
+cd "$APP_DIR"
+
+# 7. PM2 Process Launch (Public :3005 + Admin :1212)
+echo -e "\n[6/7] Starting/reloading PM2 processes..."
+pm2 startOrReload deploy/ecosystem.config.cjs --update-env
 pm2 save
 pm2 startup systemd -u root --hp /root || true
 
-# 7. Configure Nginx Reverse Proxy
-echo -e "\n[5/6] Setting up Nginx configuration..."
-CONF_PATH="/etc/nginx/sites-available/loansettlementexpert.conf"
-ENABLED_PATH="/etc/nginx/sites-enabled/loansettlementexpert.conf"
+# 8. Configure Nginx Reverse Proxy + Let's Encrypt SSL
+echo -e "\n[7/7] Configuring Nginx for main site and admin.loansettlementexpert.in..."
 
-# Always ensure a valid HTTP configuration is written first
-cat > "$CONF_PATH" << 'EOF'
+# --- Public Site Nginx ---
+PUBLIC_CONF="/etc/nginx/sites-available/loansettlementexpert.conf"
+PUBLIC_ENABLED="/etc/nginx/sites-enabled/loansettlementexpert.conf"
+
+if [ ! -f "/etc/letsencrypt/live/loansettlementexpert.in/fullchain.pem" ]; then
+    cat > "$PUBLIC_CONF" << 'EOF'
 server {
     listen 80;
     listen [::]:80;
     server_name loansettlementexpert.in www.loansettlementexpert.in;
 
     client_max_body_size 25M;
-
-    gzip on;
-    gzip_vary on;
-    gzip_proxied any;
-    gzip_comp_level 6;
-    gzip_min_length 256;
-    gzip_http_version 1.0;
-    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript image/svg+xml;
 
     location / {
         proxy_pass http://127.0.0.1:3005;
@@ -93,45 +147,73 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cache_bypass $http_upgrade;
-        add_header Cache-Control "public, max-age=0, must-revalidate" always;
-    }
-
-    location /_next/static {
-        proxy_pass http://127.0.0.1:3005;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
-        access_log off;
     }
 }
 EOF
-ln -sf "$CONF_PATH" "$ENABLED_PATH"
-nginx -t && systemctl reload nginx
-
-# Check or obtain Let's Encrypt SSL
-if [ ! -f "/etc/letsencrypt/live/loansettlementexpert.in/fullchain.pem" ]; then
-    echo "Attempting to obtain Let's Encrypt SSL certificate..."
+    ln -sf "$PUBLIC_CONF" "$PUBLIC_ENABLED"
+    nginx -t && systemctl reload nginx
     certbot --nginx -d loansettlementexpert.in -d www.loansettlementexpert.in --non-interactive --agree-tos --register-unsafely-without-email || true
 fi
 
-# Deploy final SSL reverse proxy config if certificate is present
 if [ -f "/etc/letsencrypt/live/loansettlementexpert.in/fullchain.pem" ]; then
-    cp -f "${APP_DIR}/deploy/nginx-loansettlementexpert.conf" "$CONF_PATH"
-    nginx -t && systemctl reload nginx
-    echo "✓ SSL enabled with Let's Encrypt."
-else
-    echo "Notice: Domain DNS may still be propagating or not yet pointed to this server."
-    echo "HTTP proxy is active on port 80. Once DNS is verified, obtain SSL anytime by running:"
-    echo "  certbot --nginx -d loansettlementexpert.in -d www.loansettlementexpert.in"
+    cp -f "${APP_DIR}/deploy/nginx-loansettlementexpert.conf" "$PUBLIC_CONF"
+    ln -sf "$PUBLIC_CONF" "$PUBLIC_ENABLED"
 fi
 
-# 8. Success Report
+# --- Admin Subdomain Nginx (admin.loansettlementexpert.in) ---
+ADMIN_CONF="/etc/nginx/sites-available/admin-loansettlementexpert.conf"
+ADMIN_ENABLED="/etc/nginx/sites-enabled/admin-loansettlementexpert.conf"
+
+if [ ! -f "/etc/letsencrypt/live/admin.loansettlementexpert.in/fullchain.pem" ]; then
+    cat > "$ADMIN_CONF" << 'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name admin.loansettlementexpert.in;
+
+    client_max_body_size 25M;
+
+    add_header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:1212;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+EOF
+    ln -sf "$ADMIN_CONF" "$ADMIN_ENABLED"
+    nginx -t && systemctl reload nginx
+    certbot --nginx -d admin.loansettlementexpert.in --non-interactive --agree-tos --register-unsafely-without-email || true
+fi
+
+if [ -f "/etc/letsencrypt/live/admin.loansettlementexpert.in/fullchain.pem" ]; then
+    cp -f "${APP_DIR}/deploy/nginx-admin-loansettlementexpert.conf" "$ADMIN_CONF"
+    ln -sf "$ADMIN_CONF" "$ADMIN_ENABLED"
+    echo "✓ SSL enabled for admin.loansettlementexpert.in."
+else
+    echo "Notice: Ensure A record for admin.loansettlementexpert.in points to this VPS, then run:"
+    echo "  certbot --nginx -d admin.loansettlementexpert.in && cp -f ${APP_DIR}/deploy/nginx-admin-loansettlementexpert.conf ${ADMIN_CONF} && nginx -t && systemctl reload nginx"
+fi
+
+nginx -t && systemctl reload nginx
+
 echo -e "\n==================================================================="
-echo "✓ DEPLOYMENT COMPLETED SUCCESSFULLY!"
+echo "✓ DEPLOYMENT COMPLETED!"
 echo "==================================================================="
-echo "Application: Loan Settlement Expert"
-echo "Domain: https://loansettlementexpert.in"
-echo "Port: 3005 (Reverse proxied by Nginx on port 80/443)"
-echo "Local Health Check: http://127.0.0.1:3005"
+echo "Public Site: https://loansettlementexpert.in (Port 3005)"
+echo "Admin Panel: https://admin.loansettlementexpert.in (Port 1212)"
+if [ "$CREATED_SECRETS" = true ] && [ -n "$GENERATED_ADMIN_PASS" ]; then
+    echo "-------------------------------------------------------------------"
+    echo "INITIAL SUPER ADMIN BOOTSTRAP CREDENTIALS (save securely now!):"
+    echo "  Email:    admin@loansettlementexpert.in"
+    echo "  Password: ${GENERATED_ADMIN_PASS}"
+    echo "  Note:     You will pair Google Authenticator (2FA) on first login."
+fi
 echo "===================================================================\n"
