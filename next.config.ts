@@ -27,6 +27,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  experimental: {
+    agentUpgrade: "security",
+  },
   async redirects() {
     return legacyRedirects;
   },
