@@ -2,14 +2,22 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Scale, Award } from "lucide-react";
 import { ABOUT_HOMEPAGE_PARAGRAPHS } from "@/data/siteData";
+import { IN_CONTENT_BUNDLE } from "@/config/content/in";
 import ZohoForm from "@/components/forms/ZohoForm";
+import type { DomainAboutCopy } from "@shared/types/domain";
+
+const HIGHLIGHT_ICONS = [ShieldCheck, Scale, Award];
 
 export default function AboutSection({
   paragraphs = ABOUT_HOMEPAGE_PARAGRAPHS,
   title = "About Loan Settlement Expert",
+  copy = IN_CONTENT_BUNDLE.aboutCopy,
+  zohoFormUrl,
 }: {
   paragraphs?: string[];
   title?: string;
+  copy?: DomainAboutCopy;
+  zohoFormUrl?: string;
 }) {
   return (
     <section className="py-16 sm:py-24 bg-white">
@@ -17,7 +25,7 @@ export default function AboutSection({
         <div className="max-w-3xl mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#142B3B]/10 text-[#142B3B] text-xs font-semibold mb-3">
             <Scale className="w-3.5 h-3.5 text-[#B69A6A]" />
-            <span>Trusted Debt Resolution Company</span>
+            <span>{copy.badge}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#142B3B] tracking-tight">
             {title}
@@ -34,29 +42,16 @@ export default function AboutSection({
             ))}
 
             <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-200">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <ShieldCheck className="w-6 h-6 text-[#B69A6A] mb-2" />
-                <h3 className="text-sm font-semibold text-[#142B3B]">Confidential & Ethical</h3>
-                <p className="text-xs text-[#687482] mt-1">
-                  Individual attention and strict non-disclosure for every case.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <Scale className="w-6 h-6 text-[#B69A6A] mb-2" />
-                <h3 className="text-sm font-semibold text-[#142B3B]">Legal-First Approach</h3>
-                <p className="text-xs text-[#687482] mt-1">
-                  Clear understanding of borrower rights under RBI recovery framework.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <Award className="w-6 h-6 text-[#B69A6A] mb-2" />
-                <h3 className="text-sm font-semibold text-[#142B3B]">Documented Closure</h3>
-                <p className="text-xs text-[#687482] mt-1">
-                  Full assistance until settlement letter and NOC are delivered.
-                </p>
-              </div>
+              {copy.highlights.map((h, idx) => {
+                const Icon = HIGHLIGHT_ICONS[idx % HIGHLIGHT_ICONS.length];
+                return (
+                  <div key={idx} className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <Icon className="w-6 h-6 text-[#B69A6A] mb-2" />
+                    <h3 className="text-sm font-semibold text-[#142B3B]">{h.title}</h3>
+                    <p className="text-xs text-[#687482] mt-1">{h.description}</p>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="pt-2">
@@ -64,7 +59,7 @@ export default function AboutSection({
                 href="/about"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-[#142B3B] hover:text-[#B69A6A] transition-colors group"
               >
-                <span>Read our complete story, mission & vision</span>
+                <span>{copy.readMoreLabel}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#B69A6A]" />
               </Link>
             </div>
@@ -72,8 +67,9 @@ export default function AboutSection({
 
           <div className="lg:col-span-5 w-full">
             <ZohoForm
-              title="Consult Our Experts Now"
-              subtitle="Facing issues with loan repayments or recovery calls? Submit your details directly to our senior advisors."
+              title={copy.zohoTitle}
+              subtitle={copy.zohoSubtitle}
+              zohoFormUrl={zohoFormUrl}
             />
           </div>
         </div>

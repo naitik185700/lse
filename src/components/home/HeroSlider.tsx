@@ -14,14 +14,17 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { HERO_SLIDES, SITE_CONFIG } from "@/data/siteData";
-import type { HeroSlide, SiteConfig } from "@shared/types/domain";
+import { IN_CONTENT_BUNDLE } from "@/config/content/in";
+import type { DomainHeroCopy, HeroSlide, SiteConfig } from "@shared/types/domain";
 
 export default function HeroSlider({
   slides = HERO_SLIDES,
   siteConfig = SITE_CONFIG,
+  copy = IN_CONTENT_BUNDLE.heroCopy,
 }: {
   slides?: HeroSlide[];
   siteConfig?: SiteConfig;
+  copy?: DomainHeroCopy;
 }) {
   const safeSlides = slides.length > 0 ? slides : HERO_SLIDES;
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -83,9 +86,7 @@ export default function HeroSlider({
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs text-slate-100 shadow-sm">
               <ShieldCheck className="w-4 h-4 text-[#B69A6A]" />
-              <span className="font-semibold tracking-wide">
-                Professional Loan Settlement & Legal Advisory
-              </span>
+              <span className="font-semibold tracking-wide">{copy.badge}</span>
             </div>
 
             <div className="min-h-[170px] sm:min-h-[200px] flex flex-col justify-center">
@@ -98,7 +99,7 @@ export default function HeroSlider({
             </div>
 
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl drop-shadow-xs">
-              Facing unmanageable EMIs, aggressive recovery agents, or accumulating credit card dues? We provide lawful debt resolution solutions, structured negotiations with banks & NBFCs, and dedicated protection from recovery harassment under RBI guidelines.
+              {copy.description}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -106,7 +107,7 @@ export default function HeroSlider({
                 href={safeSlides[activeIndex].ctaHref || "/contact"}
                 className="inline-flex items-center justify-center gap-2.5 bg-[#B69A6A] hover:bg-[#A38756] text-[#0B1B28] px-7 py-3.5 rounded-md font-bold text-sm transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group"
               >
-                <span>Request Free Consultation</span>
+                <span>{copy.primaryCtaLabel}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
 

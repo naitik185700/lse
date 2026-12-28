@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "/tmp/lse-test-out",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "incremental": false,
+    "types": ["node"]
+  },
+  "include": [
+    "tests/multi-domain.test.ts",
+    "src/config/**/*.ts",
+    "shared/**/*.ts"
+  ],
+  "exclude": ["node_modules", "admin", ".next"]
+}

@@ -1,22 +1,27 @@
 import React from "react";
 import type { Metadata } from "next";
 import { Scale, CheckCircle2 } from "lucide-react";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `Terms and Conditions | ${cms.siteConfig.name}`,
-    description:
-      "Review the terms, conditions, legal disclaimers, and user agreements governing the advisory services provided by Loan Settlement Expert.",
+    title: pageCopy.termsPage.metaTitle,
+    description: pageCopy.termsPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/terms-and-conditions`,
+    },
+    openGraph: {
+      title: pageCopy.termsPage.metaTitle,
+      description: pageCopy.termsPage.metaDescription,
+      url: `${cms.siteConfig.url}/terms-and-conditions`,
     },
   };
 }
 
 export default async function TermsPage() {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
+  const copy = pageCopy.termsPage;
 
   return (
     <div className="bg-white">
@@ -25,13 +30,13 @@ export default async function TermsPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <Scale className="w-3.5 h-3.5" />
-              <span>Legal Disclaimers & User Agreement</span>
+              <span>{copy.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Terms and Conditions
+              {copy.heading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Please read these terms and conditions carefully before using our website or engaging our loan settlement and financial advisory services.
+              {copy.intro}
             </p>
           </div>
         </div>
@@ -62,7 +67,7 @@ export default async function TermsPage() {
         ))}
 
         <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#687482] leading-relaxed">
-          <p className="font-semibold text-[#142B3B] mb-1">Notice to Users:</p>
+          <p className="font-semibold text-[#142B3B] mb-1">{copy.noticeHeading}</p>
           <p>{cms.siteConfig.disclaimer}</p>
         </div>
       </div>

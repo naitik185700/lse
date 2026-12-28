@@ -11,6 +11,8 @@ function timingSafeEqualString(a: string, b: string): boolean {
 
 const ALLOWED_TAGS = new Set([
   "cms",
+  "cms:in",
+  "cms:com",
   "services",
   "blogs",
   "redirects",

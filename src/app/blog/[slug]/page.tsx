@@ -3,41 +3,37 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Calendar, Clock, User, ChevronRight, ArrowLeft, ShieldCheck, Phone } from "lucide-react";
-import { BLOG_POSTS } from "@/data/blogs";
 import ZohoForm from "@/components/forms/ZohoForm";
 import ConsultationCta from "@/components/home/ConsultationCta";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
+export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return BLOG_POSTS.map((post) => ({
-    slug: post.slug,
-  }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const cms = await getCmsData();
+  const { cms } = await getSiteConfig();
   const post = cms.blogs.find(
     (p) => p.slug === slug && (!p.status || p.status === "PUBLISHED")
   );
   if (!post) return { title: "Article Not Found" };
 
+  const canonical = `${cms.siteConfig.url}/blog/${post.slug}`;
   return {
     title: `${post.title} | ${cms.siteConfig.name}`,
     description: post.description || post.excerpt,
     alternates: {
-      canonical: `${cms.siteConfig.url}/blog/${post.slug}`,
+      canonical,
     },
     openGraph: {
       title: post.title,
       description: post.description || post.excerpt,
       type: "article",
+      url: canonical,
       publishedTime: post.date,
       authors: [post.authorName || cms.siteConfig.name],
     },
@@ -46,7 +42,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   const publishedPosts = cms.blogs.filter((p) => !p.status || p.status === "PUBLISHED");
   const post = publishedPosts.find((p) => p.slug === slug);
 
@@ -72,7 +68,7 @@ export default async function BlogPostPage({ params }: PageProps) {
       name: cms.siteConfig.name,
       logo: {
         "@type": "ImageObject",
-        url: `${cms.siteConfig.url}/images/lsa-logo.webp`,
+        url: `${cms.siteConfig.url}${cms.siteConfig.logoUrl || "/images/lsa-logo.webp"}`,
       },
     },
     mainEntityOfPage: {
@@ -200,7 +196,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         </div>
       </div>
 
-      <ConsultationCta siteConfig={cms.siteConfig} />
+      <ConsultationCta siteConfig={cms.siteConfig} copy={pageCopy.ctaCopy} />
     </article>
   );
 }

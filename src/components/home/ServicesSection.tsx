@@ -3,12 +3,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { HOMEPAGE_SERVICES } from "@/data/homepageServices";
-import type { HomepageService } from "@shared/types/domain";
+import { IN_CONTENT_BUNDLE } from "@/config/content/in";
+import type { DomainServicesSectionCopy, HomepageService } from "@shared/types/domain";
 
 export default function ServicesSection({
   services = HOMEPAGE_SERVICES,
+  copy = IN_CONTENT_BUNDLE.servicesCopy,
 }: {
   services?: HomepageService[];
+  copy?: DomainServicesSectionCopy;
 }) {
   return (
     <section id="services" className="py-16 sm:py-24 bg-white">
@@ -16,14 +19,12 @@ export default function ServicesSection({
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#142B3B]/10 text-[#142B3B] text-xs font-semibold mb-3">
             <ShieldCheck className="w-3.5 h-3.5 text-[#B69A6A]" />
-            <span>Comprehensive Solutions</span>
+            <span>{copy.badge}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#142B3B] tracking-tight">
-            Our Debt Resolution Services
+            {copy.heading}
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-[#687482]">
-            Lawful loan settlement, strategic lender negotiations, and borrower rights protection tailored to your specific financial situation.
-          </p>
+          <p className="mt-3 text-sm sm:text-base text-[#687482]">{copy.subheading}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -43,7 +44,7 @@ export default function ServicesSection({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                 <span className="absolute bottom-3 left-4 text-xs font-semibold text-[#B69A6A] px-2.5 py-1 rounded bg-[#0B1B28]/90 backdrop-blur-xs border border-white/10">
-                  Debt Relief Solution
+                  {copy.cardBadge}
                 </span>
               </div>
 
@@ -73,16 +74,14 @@ export default function ServicesSection({
 
         <div className="mt-16 p-8 rounded-2xl bg-gradient-to-r from-[#142B3B] to-[#0B1B28] text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
           <div className="space-y-1 text-center md:text-left">
-            <h3 className="text-xl font-bold">Unsure which settlement solution fits your loan?</h3>
-            <p className="text-sm text-slate-300">
-              Speak with our senior financial advisors for a free, confidential case evaluation.
-            </p>
+            <h3 className="text-xl font-bold">{copy.ctaHeading}</h3>
+            <p className="text-sm text-slate-300">{copy.ctaSubheading}</p>
           </div>
           <Link
             href="/contact"
             className="inline-flex items-center gap-2 bg-[#B69A6A] hover:bg-[#A38756] text-[#0B1B28] font-semibold text-sm px-6 py-3 rounded-lg transition-colors flex-shrink-0"
           >
-            <span>Talk to an Expert</span>
+            <span>{copy.ctaLabel}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

@@ -1,22 +1,27 @@
 import React from "react";
 import type { Metadata } from "next";
 import { ShieldCheck, CheckCircle2 } from "lucide-react";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `Privacy Policy | ${cms.siteConfig.name}`,
-    description:
-      "Learn how Loan Settlement Expert protects your personal and financial information. Strict confidentiality, encryption, and data rights across India.",
+    title: pageCopy.privacyPage.metaTitle,
+    description: pageCopy.privacyPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/privacy-policy`,
+    },
+    openGraph: {
+      title: pageCopy.privacyPage.metaTitle,
+      description: pageCopy.privacyPage.metaDescription,
+      url: `${cms.siteConfig.url}/privacy-policy`,
     },
   };
 }
 
 export default async function PrivacyPolicyPage() {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
+  const copy = pageCopy.privacyPage;
 
   return (
     <div className="bg-white">
@@ -25,13 +30,13 @@ export default async function PrivacyPolicyPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Data Protection & Confidentiality</span>
+              <span>{copy.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Privacy Policy
+              {copy.heading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              We respect your privacy and are committed to safeguarding your personal and financial information with bank-grade confidentiality and strict compliance with Indian data protection laws.
+              {copy.intro}
             </p>
           </div>
         </div>
@@ -62,7 +67,7 @@ export default async function PrivacyPolicyPage() {
         ))}
 
         <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#687482] leading-relaxed">
-          <p className="font-semibold text-[#142B3B] mb-1">Inquiries Regarding Your Data:</p>
+          <p className="font-semibold text-[#142B3B] mb-1">{copy.officerHeading}</p>
           <p>
             For any queries or requests regarding your personal information, please email our Data Officer at{" "}
             <a href={`mailto:${cms.siteConfig.email}`} className="text-[#142B3B] font-medium underline">

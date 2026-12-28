@@ -1,23 +1,28 @@
 import React from "react";
 import type { Metadata } from "next";
 import { Briefcase, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `Careers & Join Our Team | ${cms.siteConfig.name}`,
-    description:
-      "Join Loan Settlement Expert. Build a meaningful career in legal debt advisory, bank negotiations, borrower advocacy, and customer care across India.",
+    title: pageCopy.joinTeamPage.metaTitle,
+    description: pageCopy.joinTeamPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/join-our-team`,
+    },
+    openGraph: {
+      title: pageCopy.joinTeamPage.metaTitle,
+      description: pageCopy.joinTeamPage.metaDescription,
+      url: `${cms.siteConfig.url}/join-our-team`,
     },
   };
 }
 
 export default async function JoinTeamPage() {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   const cfg = cms.siteConfig;
+  const copy = pageCopy.joinTeamPage;
 
   return (
     <div className="bg-white">
@@ -26,13 +31,13 @@ export default async function JoinTeamPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <Briefcase className="w-3.5 h-3.5" />
-              <span>Career Opportunities</span>
+              <span>{copy.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Join a Mission-Driven Team Helping People Achieve Financial Freedom
+              {copy.heading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              We are expanding our legal advisory, client assistance, and debt negotiation teams. Be part of a purpose-led organisation that makes a real difference in people’s lives.
+              {copy.intro}
             </p>
           </div>
         </div>
@@ -70,9 +75,9 @@ export default async function JoinTeamPage() {
 
         <div className="bg-[#0B1B28] text-white p-8 sm:p-12 rounded-3xl text-center space-y-6">
           <Sparkles className="w-10 h-10 text-[#B69A6A] mx-auto" />
-          <h3 className="text-2xl sm:text-3xl font-bold">Ready to Make an Impact?</h3>
+          <h3 className="text-2xl sm:text-3xl font-bold">{copy.ctaTitle}</h3>
           <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Send your updated resume and a brief introduction highlighting your background in debt settlement, banking customer care, or legal research to our recruitment desk.
+            {copy.ctaBody}
           </p>
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
@@ -84,7 +89,7 @@ export default async function JoinTeamPage() {
             </a>
           </div>
           <p className="text-xs text-slate-400">
-            Head Office: {cfg.location} • Positions open for In-Office & Remote roles across India.
+            Office: {cfg.location} • Positions open for In-Office & Remote roles across India.
           </p>
         </div>
       </div>

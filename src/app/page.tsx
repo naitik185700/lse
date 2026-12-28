@@ -9,31 +9,57 @@ import StatsSection from "@/components/home/StatsSection";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
 import FaqSection from "@/components/home/FaqSection";
 import ConsultationCta from "@/components/home/ConsultationCta";
-import { getCmsData } from "@/lib/cmsData";
+import BorrowerRightsSection from "@/components/home/BorrowerRightsSection";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export default async function HomePage() {
-  const cms = await getCmsData();
+  const {
+    cms,
+    heroCopy,
+    aboutCopy,
+    servicesCopy,
+    guideContent,
+    borrowerRights,
+    journeyCopy,
+    statsTrust,
+    pageCopy,
+  } = await getSiteConfig();
   const sec = cms.homepageSectionConfig;
 
   return (
     <>
-      {sec.heroEnabled && <HeroSlider slides={cms.heroSlides} siteConfig={cms.siteConfig} />}
+      {sec.heroEnabled && (
+        <HeroSlider
+          slides={cms.heroSlides}
+          siteConfig={cms.siteConfig}
+          copy={heroCopy}
+        />
+      )}
 
       {sec.aboutEnabled && (
-        <AboutSection paragraphs={cms.aboutParagraphs} title={sec.aboutTitle} />
+        <AboutSection
+          paragraphs={cms.aboutParagraphs}
+          title={sec.aboutTitle}
+          copy={aboutCopy}
+          zohoFormUrl={cms.siteConfig.zohoFormUrl}
+        />
       )}
 
       {sec.calculatorEnabled && <LoanCalculator defaults={cms.calculatorDefaults} />}
 
-      {sec.servicesEnabled && <ServicesSection services={cms.homepageServices} />}
+      {sec.servicesEnabled && (
+        <ServicesSection services={cms.homepageServices} copy={servicesCopy} />
+      )}
 
-      {sec.guideEnabled && <SettlementGuideSection />}
+      {sec.guideEnabled && <SettlementGuideSection content={guideContent} />}
 
-      {sec.journeyEnabled && <JourneySection steps={cms.journeySteps} />}
+      <BorrowerRightsSection content={borrowerRights} />
 
-      {sec.statsEnabled && <StatsSection stats={cms.businessStats} />}
+      {sec.journeyEnabled && <JourneySection steps={cms.journeySteps} copy={journeyCopy} />}
 
-      {sec.testimonialsEnabled && (
+      {sec.statsEnabled && <StatsSection stats={cms.businessStats} trust={statsTrust} />}
+
+      {sec.testimonialsEnabled && cms.homepageTestimonials.length > 0 && (
         <TestimonialsSection testimonials={cms.homepageTestimonials} />
       )}
 
@@ -44,6 +70,7 @@ export default async function HomePage() {
           siteConfig={cms.siteConfig}
           title={sec.ctaTitle}
           subtitle={sec.ctaSubtitle}
+          copy={pageCopy.ctaCopy}
         />
       )}
     </>

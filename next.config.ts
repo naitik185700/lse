@@ -37,12 +37,28 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "loansettlementexpert.in",
       },
+      {
+        protocol: "https",
+        hostname: "www.loansettlementexpert.in",
+      },
+      {
+        protocol: "https",
+        hostname: "loansettlementexpert.com",
+      },
+      {
+        protocol: "https",
+        hostname: "www.loansettlementexpert.com",
+      },
     ],
   },
   headers: async () => [
     {
       source: "/:path*",
       headers: [
+        {
+          key: "Vary",
+          value: "Host",
+        },
         {
           key: "X-Content-Type-Options",
           value: "nosniff",

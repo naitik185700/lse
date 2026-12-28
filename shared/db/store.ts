@@ -159,6 +159,7 @@ export function parseNumericAmount(val: string | number | undefined): number {
 }
 
 export interface CreateLeadInput {
+  domain?: "in" | "com";
   fullName: string;
   phone: string;
   email?: string;
@@ -204,11 +205,14 @@ export async function createOrMergeLead(input: CreateLeadInput): Promise<{
     const phoneNormalized = normalizeIndianPhone(input.phone);
     const emailNormalized = (input.email || "").trim().toLowerCase();
     const source: LeadSource = input.source || "WEBSITE_FORM";
+    const incomingDomain = input.domain || "in";
     const loanType = (input.loanType || "Personal Loan").trim();
     const debtAmount = (input.debtAmount || "").trim();
     const message = (input.message || "").trim();
 
     const existing = db.leads.find((l) => {
+      const leadDomain = l.domain || "in";
+      if (leadDomain !== incomingDomain) return false;
       const phoneMatch = phoneNormalized.length >= 10 && l.phoneNormalized === phoneNormalized;
       const emailMatch =
         emailNormalized.length > 0 && l.email.trim().toLowerCase() === emailNormalized;
@@ -257,6 +261,7 @@ export async function createOrMergeLead(input: CreateLeadInput): Promise<{
 
     const lead: LeadRecord = {
       id: `lead-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`,
+      domain: incomingDomain,
       fullName: input.fullName.trim(),
       phone: input.phone.trim(),
       phoneNormalized,
@@ -297,7 +302,7 @@ export async function createOrMergeLead(input: CreateLeadInput): Promise<{
       action: "LEAD_CREATED",
       resource: "lead",
       resourceId: lead.id,
-      details: `Created lead ${lead.fullName} via ${source}${assignee ? `, auto-assigned to ${assignee.name}` : ""}.`,
+      details: `Created ${incomingDomain.toUpperCase()} lead ${lead.fullName} via ${source}${assignee ? `, auto-assigned to ${assignee.name}` : ""}.`,
       status: "SUCCESS",
     });
 

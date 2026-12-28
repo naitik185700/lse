@@ -25,7 +25,12 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/siteData";
-import type { NavigationItem, ServiceDetail, SiteConfig } from "@shared/types/domain";
+import type {
+  DomainPageCopy,
+  NavigationItem,
+  ServiceDetail,
+  SiteConfig,
+} from "@shared/types/domain";
 
 const ICON_MAP = [
   ShieldCheck,
@@ -59,10 +64,19 @@ export default function Header({
   siteConfig = SITE_CONFIG,
   navigation,
   services,
+  copy,
 }: {
   siteConfig?: SiteConfig;
   navigation?: NavigationItem[];
   services?: ServiceDetail[];
+  copy?: Pick<
+    DomainPageCopy,
+    | "headerTopNote"
+    | "headerBadge"
+    | "headerDropdownTitle"
+    | "headerDropdownSubtitle"
+    | "headerCtaLabel"
+  >;
 }) {
   const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -129,10 +143,10 @@ export default function Header({
           </div>
           <div className="flex items-center gap-4 text-slate-300">
             <span className="hidden lg:inline text-slate-400">
-              Legal Debt Resolution Advisory & Anti-Harassment Support
+              {copy?.headerTopNote || "Legal Debt Resolution Advisory & Anti-Harassment Support"}
             </span>
             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-[#B69A6A]/20 text-[#B69A6A] border border-[#B69A6A]/30">
-              PAN-India Support
+              {copy?.headerBadge || "PAN-India Support"}
             </span>
           </div>
         </div>
@@ -194,10 +208,11 @@ export default function Header({
                       <div className="absolute left-0 top-full w-80 sm:w-96 bg-white rounded-lg shadow-xl border border-slate-100 py-2 mt-1 z-50">
                         <div className="px-4 py-2 border-b border-slate-100 bg-slate-50">
                           <p className="text-xs font-semibold text-[#142B3B] uppercase tracking-wider">
-                            Our Debt Resolution Services
+                            {copy?.headerDropdownTitle || "Our Debt Resolution Services"}
                           </p>
                           <p className="text-[11px] text-[#687482]">
-                            Lawful, structured settlement for unmanageable debt
+                            {copy?.headerDropdownSubtitle ||
+                              "Lawful, structured settlement for unmanageable debt"}
                           </p>
                         </div>
                         <div className="py-1 max-h-[420px] overflow-y-auto">
@@ -252,7 +267,7 @@ export default function Header({
               href="/contact"
               className="inline-flex items-center gap-2 bg-[#142B3B] hover:bg-[#0B1B28] text-white px-5 py-2.5 rounded-md text-sm font-medium transition-all shadow-sm hover:shadow group border border-[#142B3B]"
             >
-              <span>Free Consultation</span>
+              <span>{copy?.headerCtaLabel || "Free Consultation"}</span>
               <ArrowRight className="w-4 h-4 text-[#B69A6A] group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
@@ -343,7 +358,7 @@ export default function Header({
                 onClick={() => setMobileOpenPath(null)}
                 className="w-full flex items-center justify-center gap-2 bg-[#142B3B] text-white py-3 rounded-md text-sm font-semibold"
               >
-                <span>Free Consultation</span>
+                <span>{copy?.headerCtaLabel || "Free Consultation"}</span>
                 <ArrowRight className="w-4 h-4 text-[#B69A6A]" />
               </Link>
 

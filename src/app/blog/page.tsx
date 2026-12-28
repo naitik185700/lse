@@ -3,23 +3,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, Calendar, Clock, ArrowRight } from "lucide-react";
 import ConsultationCta from "@/components/home/ConsultationCta";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `Debt Relief & Loan Settlement Blog | Legal Guides & Insights`,
-    description:
-      "Comprehensive articles, legal guides, RBI guidelines analysis, and debt settlement strategies from the experts at Loan Settlement Expert India.",
+    title: pageCopy.blogPage.metaTitle,
+    description: pageCopy.blogPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/blog`,
+    },
+    openGraph: {
+      title: pageCopy.blogPage.metaTitle,
+      description: pageCopy.blogPage.metaDescription,
+      url: `${cms.siteConfig.url}/blog`,
     },
   };
 }
 
 export default async function BlogListingPage() {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   const posts = cms.blogs.filter((b) => !b.status || b.status === "PUBLISHED");
+  const copy = pageCopy.blogPage;
 
   return (
     <div className="bg-white">
@@ -28,13 +33,13 @@ export default async function BlogListingPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>Expert Knowledge & Legal Guides</span>
+              <span>{copy.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Debt Relief & Loan Settlement Insights
+              {copy.heading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              In-depth articles explaining Indian banking regulations, recovery harassment laws, RBI fair practice codes, and how to legally settle unmanageable debt.
+              {copy.intro}
             </p>
           </div>
         </div>
@@ -74,12 +79,12 @@ export default async function BlogListingPage() {
                     href={`/blog/${post.slug}`}
                     className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#142B3B] group-hover:text-[#B69A6A] transition-colors"
                   >
-                    <span>Read Full Guide</span>
+                    <span>{copy.cardCta}</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </Link>
 
                   <span className="text-[10px] uppercase font-semibold text-[#B69A6A] bg-[#B69A6A]/10 px-2 py-0.5 rounded">
-                    Legal Guide
+                    {copy.cardTag}
                   </span>
                 </div>
               </div>
@@ -88,7 +93,7 @@ export default async function BlogListingPage() {
         </div>
       </div>
 
-      <ConsultationCta siteConfig={cms.siteConfig} />
+      <ConsultationCta siteConfig={cms.siteConfig} copy={pageCopy.ctaCopy} />
     </div>
   );
 }

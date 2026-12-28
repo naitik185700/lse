@@ -3,8 +3,15 @@
 import React, { useState, useEffect } from "react";
 import { ArrowUp } from "lucide-react";
 import { SITE_CONFIG } from "@/data/siteData";
+import type { SiteConfig } from "@shared/types/domain";
 
-export default function FloatingActions() {
+export default function FloatingActions({
+  siteConfig = SITE_CONFIG,
+  whatsappGreeting = "Hello Loan Settlement Expert, I need legal guidance and consultation regarding my loan settlement.",
+}: {
+  siteConfig?: SiteConfig;
+  whatsappGreeting?: string;
+}) {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
@@ -26,11 +33,11 @@ export default function FloatingActions() {
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-center gap-3">
       {/* WhatsApp Floating Chat Button */}
       <a
-        href={`${SITE_CONFIG.whatsappUrl}?text=${encodeURIComponent("Hello Loan Settlement Expert, I need legal guidance and consultation regarding my loan settlement.")}`}
+        href={`${siteConfig.whatsappUrl}?text=${encodeURIComponent(whatsappGreeting)}`}
         target="_blank"
         rel="noopener noreferrer"
         className="w-13 h-13 sm:w-14 sm:h-14 bg-[#25D366] hover:bg-[#20BD5A] text-white rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 group relative"
-        aria-label="Chat on WhatsApp with Loan Settlement Expert"
+        aria-label={`Chat on WhatsApp with ${siteConfig.name}`}
       >
         <span className="sr-only">WhatsApp Chat</span>
         {/* WhatsApp Official SVG */}

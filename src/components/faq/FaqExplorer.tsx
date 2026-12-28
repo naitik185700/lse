@@ -3,14 +3,16 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Search, HelpCircle, PhoneCall, ArrowRight } from "lucide-react";
-import type { FAQItem, SiteConfig } from "@shared/types/domain";
+import type { DomainPageCopy, FAQItem, SiteConfig } from "@shared/types/domain";
 
 export default function FaqExplorer({
   faqs,
   siteConfig,
+  copy,
 }: {
   faqs: FAQItem[];
   siteConfig: SiteConfig;
+  copy?: DomainPageCopy["faqPage"];
 }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -33,13 +35,14 @@ export default function FaqExplorer({
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>Comprehensive Knowledge Base</span>
+              <span>{copy?.badge || "Comprehensive Knowledge Base"}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Frequently Asked Questions (FAQs)
+              {copy?.heading || "Frequently Asked Questions (FAQs)"}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Clear answers to common questions about loan settlement, legality, eligibility, recovery practices, and borrower rights across India.
+              {copy?.intro ||
+                "Clear answers to common questions about loan settlement, legality, eligibility, recovery practices, and borrower rights across India."}
             </p>
 
             {/* Quick Search */}

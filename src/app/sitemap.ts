@@ -1,8 +1,10 @@
 import { MetadataRoute } from "next";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
+
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const cms = await getCmsData();
+  const { cms } = await getSiteConfig();
   const baseUrl = cms.siteConfig.url;
 
   const staticRoutes: MetadataRoute.Sitemap = [

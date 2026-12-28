@@ -11,30 +11,16 @@ import {
   ChevronRight,
   ShieldAlert,
 } from "lucide-react";
-import { SERVICES } from "@/data/services";
 import ZohoForm from "@/components/forms/ZohoForm";
 import ConsultationCta from "@/components/home/ConsultationCta";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 import type { ServiceDetail } from "@shared/types/domain";
 
+export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-}
-
-export async function generateStaticParams() {
-  const slugs = new Set<string>();
-  SERVICES.forEach((s) => {
-    slugs.add(s.slug);
-    slugs.add(s.slug.toLowerCase());
-  });
-  slugs.add("Business-loan-settlement");
-  slugs.add("business-loan-settlement");
-  slugs.add("loan-againest-property-settlement");
-  slugs.add("loan-against-property-settlement");
-
-  return Array.from(slugs).map((slug) => ({ slug }));
 }
 
 function findService(services: ServiceDetail[], slug: string): ServiceDetail | undefined {
@@ -51,21 +37,23 @@ function findService(services: ServiceDetail[], slug: string): ServiceDetail | u
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const cms = await getCmsData();
+  const { cms } = await getSiteConfig();
   const service = findService(cms.services, slug);
   if (!service) return { title: "Service Not Found" };
 
+  const canonical = `${cms.siteConfig.url}/services/${service.slug}`;
   return {
     title: service.metaTitle || `${service.title} | ${cms.siteConfig.name}`,
     description:
       service.metaDescription ||
-      `Professional ${service.title} services in India. Reduce your debt burden lawfully with RBI-compliant negotiation support.`,
+      `Professional ${service.title} guidance in India. Reduce your debt burden lawfully with RBI-compliant negotiation support.`,
     alternates: {
-      canonical: `${cms.siteConfig.url}/services/${service.slug}`,
+      canonical,
     },
     openGraph: {
-      title: service.metaTitle,
+      title: service.metaTitle || `${service.title} | ${cms.siteConfig.name}`,
       description: service.metaDescription,
+      url: canonical,
       images: [service.image],
     },
   };
@@ -73,7 +61,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ServiceDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   const service = findService(cms.services, slug);
 
   if (!service) {
@@ -220,7 +208,8 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             <div id="case-review" className="pt-6">
               <ZohoForm
                 title={`Request ${service.title} Review`}
-                subtitle="Submit your details directly to our senior legal advisors for confidential case evaluation."
+                subtitle="Submit your details directly to our senior advisors for confidential case evaluation."
+                zohoFormUrl={cms.siteConfig.zohoFormUrl}
               />
             </div>
           </div>
@@ -280,7 +269,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         </div>
       </div>
 
-      <ConsultationCta siteConfig={cms.siteConfig} />
+      <ConsultationCta siteConfig={cms.siteConfig} copy={pageCopy.ctaCopy} />
     </div>
   );
 }

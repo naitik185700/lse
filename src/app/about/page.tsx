@@ -2,22 +2,29 @@ import React from "react";
 import type { Metadata } from "next";
 import { ShieldCheck, Scale, Award, Users, CheckCircle2 } from "lucide-react";
 import ConsultationCta from "@/components/home/ConsultationCta";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `About Us | ${cms.siteConfig.name} India`,
-    description:
-      "Learn about Loan Settlement Expert, our mission, legal advisory, and how we help borrowers resolve debt and stop recovery harassment across India.",
+    title: pageCopy.aboutPage.metaTitle,
+    description: pageCopy.aboutPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/about`,
+    },
+    openGraph: {
+      title: pageCopy.aboutPage.metaTitle,
+      description: pageCopy.aboutPage.metaDescription,
+      url: `${cms.siteConfig.url}/about`,
     },
   };
 }
 
+const PILLAR_ICONS = [ShieldCheck, Users, Award];
+
 export default async function AboutPage() {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
+  const copy = pageCopy.aboutPage;
 
   return (
     <div className="bg-white">
@@ -26,13 +33,13 @@ export default async function AboutPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <Scale className="w-3.5 h-3.5" />
-              <span>Legal Advisory & Debt Resolution</span>
+              <span>{copy.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              About {cms.siteConfig.name}
+              {copy.heading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Dedicated to restoring financial dignity, protecting borrower rights under RBI norms, and delivering lawful debt settlement solutions across India.
+              {copy.intro}
             </p>
           </div>
         </div>
@@ -70,35 +77,27 @@ export default async function AboutPage() {
 
         <div className="bg-[#F7F8FA] p-8 sm:p-10 rounded-2xl border border-slate-200">
           <h3 className="text-xl font-bold text-[#142B3B] mb-6 text-center">
-            Our Guiding Pillars of Service
+            {copy.pillarsHeading}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-xl border border-slate-200 text-center">
-              <ShieldCheck className="w-8 h-8 text-[#B69A6A] mx-auto mb-3" />
-              <p className="text-base font-semibold text-[#142B3B]">Strict Compliance</p>
-              <p className="text-xs text-[#687482] mt-2">
-                Every settlement proposal strictly aligns with RBI fair recovery codes and lawful procedures.
-              </p>
-            </div>
-            <div className="bg-white p-6 rounded-xl border border-slate-200 text-center">
-              <Users className="w-8 h-8 text-[#B69A6A] mx-auto mb-3" />
-              <p className="text-base font-semibold text-[#142B3B]">Client Dignity First</p>
-              <p className="text-xs text-[#687482] mt-2">
-                We handle every borrower with empathy, absolute confidentiality, and complete non-judgment.
-              </p>
-            </div>
-            <div className="bg-white p-6 rounded-xl border border-slate-200 text-center">
-              <Award className="w-8 h-8 text-[#B69A6A] mx-auto mb-3" />
-              <p className="text-base font-semibold text-[#142B3B]">Documented Closure</p>
-              <p className="text-xs text-[#687482] mt-2">
-                No false promises. We ensure genuine settlement letters and bank NOCs are delivered.
-              </p>
-            </div>
+            {copy.pillars.map((pillar, idx) => {
+              const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
+              return (
+                <div
+                  key={idx}
+                  className="bg-white p-6 rounded-xl border border-slate-200 text-center"
+                >
+                  <Icon className="w-8 h-8 text-[#B69A6A] mx-auto mb-3" />
+                  <p className="text-base font-semibold text-[#142B3B]">{pillar.title}</p>
+                  <p className="text-xs text-[#687482] mt-2">{pillar.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      <ConsultationCta siteConfig={cms.siteConfig} />
+      <ConsultationCta siteConfig={cms.siteConfig} copy={pageCopy.ctaCopy} />
     </div>
   );
 }

@@ -9,10 +9,12 @@ export default function Footer({
   siteConfig = SITE_CONFIG,
   footerConfig,
   services,
+  complianceBadge = "RBI Guidelines Compliant Debt Resolution Advisory",
 }: {
   siteConfig?: SiteConfig;
   footerConfig?: FooterConfig;
   services?: ServiceDetail[];
+  complianceBadge?: string;
 }) {
   const activeServices = (services || []).filter((s) => s.active !== false).slice(0, 9);
 
@@ -39,7 +41,7 @@ export default function Footer({
             </p>
             <div className="pt-2 flex items-center gap-2 text-xs text-[#B69A6A]">
               <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-              <span>RBI Guidelines Compliant Debt Resolution Advisory</span>
+              <span>{complianceBadge}</span>
             </div>
           </div>
 

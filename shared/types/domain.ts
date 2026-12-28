@@ -1,3 +1,264 @@
+export type SiteDomain = "in" | "com";
+
+export interface DomainSocialLinks {
+  linkedin?: string;
+  twitter?: string;
+  facebook?: string;
+  instagram?: string;
+  youtube?: string;
+}
+
+export interface DomainSeoMeta {
+  defaultTitle: string;
+  titleTemplate: string;
+  defaultDescription: string;
+  ogTitle: string;
+  ogDescription: string;
+  twitterTitle: string;
+  twitterDescription: string;
+  keywords: string[];
+  locale: string;
+  googleSiteVerification?: string;
+  jsonLdDescription: string;
+  jsonLdKnowsAbout: string[];
+  jsonLdLocality: string;
+  jsonLdRegion: string;
+  jsonLdCountry: string;
+  jsonLdGeo?: { latitude: string; longitude: string };
+  jsonLdAggregateRating?: {
+    ratingValue: string;
+    reviewCount: string;
+    bestRating: string;
+    worstRating: string;
+  };
+  jsonLdAuthor?: {
+    name: string;
+    jobTitle: string;
+    description: string;
+  };
+  authorUrlName?: string;
+  publishedIso: string;
+  modifiedDisplay: string;
+}
+
+export interface DomainHeroCopy {
+  badge: string;
+  description: string;
+  primaryCtaLabel: string;
+}
+
+export interface DomainAboutCopy {
+  badge: string;
+  highlights: Array<{ title: string; description: string }>;
+  readMoreLabel: string;
+  zohoTitle: string;
+  zohoSubtitle: string;
+}
+
+export interface DomainServicesSectionCopy {
+  badge: string;
+  heading: string;
+  subheading: string;
+  cardBadge: string;
+  ctaHeading: string;
+  ctaSubheading: string;
+  ctaLabel: string;
+}
+
+export interface DomainGuideContent {
+  badge: string;
+  heading: string;
+  subheading: string;
+  authorByline?: {
+    roleLabel: string;
+    verifiedBadge: string;
+    name: string;
+    credentials: string;
+    publishedDate: string;
+    publishedIso: string;
+    modifiedDate: string;
+    modifiedIso: string;
+    bioPrefix: string;
+    bioText: string;
+    policyLinkLabel: string;
+  };
+  comparisonTitle: string;
+  comparisonItems: Array<{
+    title: string;
+    status: string;
+    desc: string;
+    tone: "rose" | "amber" | "emerald";
+  }>;
+  documentsTitle: string;
+  documentsSubtitle: string;
+  essentialDocuments: Array<{ step: string; name: string; detail: string }>;
+  insightsBadge: string;
+  insightsTitle: string;
+  insightsSubtitle: string;
+  legalInsights: Array<{ title: string; summary: string; detail: string }>;
+  benefitsBadge: string;
+  benefitsTitle: string;
+  benefitsDescription: string;
+  benefitsPrimaryCta: string;
+  benefitsSecondaryCta: string;
+}
+
+export interface DomainBorrowerRightsContent {
+  badge: string;
+  heading: string;
+  subheading: string;
+  rights: Array<{ title: string; desc: string }>;
+  helpCardBadge: string;
+  helpCardTitle: string;
+  helpCardDescription: string;
+  helpCardCta: string;
+}
+
+export interface DomainJourneyCopy {
+  badge: string;
+  heading: string;
+  subheading: string;
+  stepPrefix: string;
+  ctaLabel: string;
+}
+
+export interface DomainStatsTrustContent {
+  showStats: boolean;
+  trustHeading: string;
+  badges: Array<{
+    kind: "rating" | "compliance" | "security" | "panel";
+    title: string;
+    subtitle: string;
+    ratingValue?: string;
+    bestRating?: string;
+    reviewCount?: string;
+  }>;
+  showRatingMicrodata: boolean;
+}
+
+export interface DomainPageCopy {
+  headerTopNote: string;
+  headerBadge: string;
+  headerDropdownTitle: string;
+  headerDropdownSubtitle: string;
+  headerCtaLabel: string;
+  footerComplianceBadge: string;
+  whatsappGreeting: string;
+  aboutPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    pillarsHeading: string;
+    pillars: Array<{ title: string; desc: string }>;
+  };
+  servicesPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    ctaButtonLabel: string;
+  };
+  testimonialsPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    emptyNoticeTitle?: string;
+    emptyNoticeBody?: string;
+  };
+  faqPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+  };
+  blogPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    cardTag: string;
+    cardCta: string;
+  };
+  joinTeamPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    ctaTitle: string;
+    ctaBody: string;
+  };
+  contactPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+  };
+  termsPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    noticeHeading: string;
+  };
+  privacyPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    officerHeading: string;
+  };
+  editorialPolicyPage: {
+    metaTitle: string;
+    metaDescription: string;
+    badge: string;
+    heading: string;
+    intro: string;
+    lastUpdatedDisplay: string;
+    lastUpdatedIso: string;
+    publishedDisplay: string;
+    publishedIso: string;
+    missionParagraphs: string[];
+    boardIntro: string;
+    boards: Array<{ title: string; desc: string }>;
+    verificationItems: Array<{ label: string; text: string }>;
+    additionalSections: Array<{ title: string; body: string }>;
+    correctionsPrompt: string;
+  };
+  ctaCopy: {
+    badge: string;
+    ctaLabel: string;
+    footnote: string;
+  };
+}
+
+export interface DomainSiteBundle {
+  domain: SiteDomain;
+  cms: WebsiteCmsData;
+  seo: DomainSeoMeta;
+  socialLinks: DomainSocialLinks;
+  heroCopy: DomainHeroCopy;
+  aboutCopy: DomainAboutCopy;
+  servicesCopy: DomainServicesSectionCopy;
+  guideContent: DomainGuideContent;
+  borrowerRights: DomainBorrowerRightsContent;
+  journeyCopy: DomainJourneyCopy;
+  statsTrust: DomainStatsTrustContent;
+  pageCopy: DomainPageCopy;
+  llmsTxt: string;
+  llmsFullTxt: string;
+}
+
 export interface Testimonial {
   id?: string;
   name: string;
@@ -345,6 +606,7 @@ export interface LeadNote {
 
 export interface LeadRecord {
   id: string;
+  domain?: SiteDomain;
   fullName: string;
   phone: string;
   phoneNormalized: string;

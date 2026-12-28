@@ -1,17 +1,20 @@
 import React from "react";
 import { SITE_CONFIG, ALL_FAQS } from "@/data/siteData";
-import type { FAQItem, SiteConfig } from "@shared/types/domain";
+import { IN_CONTENT_BUNDLE } from "@/config/content/in";
+import type { DomainSeoMeta, FAQItem, SiteConfig } from "@shared/types/domain";
 
 export default function JsonLd({
   type = "all",
   siteConfig = SITE_CONFIG,
   faqs = ALL_FAQS,
+  seo = IN_CONTENT_BUNDLE.seo,
 }: {
   type?: "all" | "faq" | "organization";
   siteConfig?: SiteConfig;
   faqs?: FAQItem[];
+  seo?: DomainSeoMeta;
 }) {
-  const organizationSchema = {
+  const organizationSchema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "FinancialService",
     name: siteConfig.name,
@@ -23,62 +26,63 @@ export default function JsonLd({
     email: siteConfig.email,
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Gurugram",
-      addressRegion: "Haryana",
-      addressCountry: "IN",
+      addressLocality: seo.jsonLdLocality,
+      addressRegion: seo.jsonLdRegion,
+      addressCountry: seo.jsonLdCountry,
     },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: "28.4595",
-      longitude: "77.0266",
-    },
+    ...(seo.jsonLdGeo
+      ? {
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: seo.jsonLdGeo.latitude,
+            longitude: seo.jsonLdGeo.longitude,
+          },
+        }
+      : {}),
     priceRange: "$$",
-    description:
-      "Professional loan & debt settlement services in India, including personal loans, credit card debt, and anti-harassment legal advisory.",
+    description: seo.jsonLdDescription,
     areaServed: "IN",
     openingHours: "Mo-Sa 09:30-18:30",
     publishingPrinciples: `${siteConfig.url}/editorial-policy`,
-    knowsAbout: [
-      "Loan Settlement in India",
-      "Credit Card Debt Resolution",
-      "Personal Loan Compromise Settlement",
-      "RBI Fair Practices Code",
-      "Anti-Harassment Borrower Rights",
-      "CIBIL Credit Score Rebuilding",
-    ],
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.9",
-      reviewCount: "1250",
-      bestRating: "5",
-      worstRating: "1",
-    },
+    knowsAbout: seo.jsonLdKnowsAbout,
+    ...(seo.jsonLdAggregateRating
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: seo.jsonLdAggregateRating.ratingValue,
+            reviewCount: seo.jsonLdAggregateRating.reviewCount,
+            bestRating: seo.jsonLdAggregateRating.bestRating,
+            worstRating: seo.jsonLdAggregateRating.worstRating,
+          },
+        }
+      : {}),
   };
 
-  const webPageSchema = {
+  const webPageSchema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: `${siteConfig.name} | Debt & Loan Settlement Services in India`,
+    name: seo.defaultTitle,
     url: siteConfig.url,
-    datePublished: "2026-01-15T09:00:00+05:30",
-    dateModified: "2026-10-30T10:00:00+05:30",
-    description:
-      "Professional debt & loan settlement in India. Stop bank harassment, resolve dues legally, and become debt-free.",
+    datePublished: seo.publishedIso,
+    dateModified: siteConfig.url.endsWith(".com") ? seo.publishedIso : "2026-10-30T10:00:00+05:30",
+    description: seo.defaultDescription,
     publishingPrinciples: `${siteConfig.url}/editorial-policy`,
-    author: {
-      "@type": "Person",
-      name: "Adv. Rajesh Verma",
-      jobTitle: "Senior Legal Debt Specialist",
-      description:
-        "Former Banking Legal Counsel and specialist in RBI recovery directions, compromise settlements, and borrower rights.",
-    },
-    reviewedBy: {
-      "@type": "Person",
-      name: "Adv. Rajesh Verma",
-      jobTitle: "Senior Legal Debt Specialist",
-      description:
-        "Member of the Bar Council of India with 15+ years experience in loan settlement and banking law.",
-    },
+    ...(seo.jsonLdAuthor
+      ? {
+          author: {
+            "@type": "Person",
+            name: seo.jsonLdAuthor.name,
+            jobTitle: seo.jsonLdAuthor.jobTitle,
+            description: seo.jsonLdAuthor.description,
+          },
+          reviewedBy: {
+            "@type": "Person",
+            name: seo.jsonLdAuthor.name,
+            jobTitle: seo.jsonLdAuthor.jobTitle,
+            description: seo.jsonLdAuthor.description,
+          },
+        }
+      : {}),
   };
 
   const websiteSchema = {

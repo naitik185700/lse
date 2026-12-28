@@ -4,7 +4,9 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import FloatingActions from "@/components/layout/FloatingActions";
 import JsonLd from "@/components/seo/JsonLd";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
+
+export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
   themeColor: "#0B1B28",
@@ -13,53 +15,43 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, seo } = await getSiteConfig();
   const cfg = cms.siteConfig;
 
   return {
     metadataBase: new URL(cfg.url),
     title: {
-      default: `${cfg.name} | Debt & Loan Settlement Services in India`,
-      template: `%s | ${cfg.name}`,
+      default: seo.defaultTitle,
+      template: seo.titleTemplate,
     },
-    description:
-      "Professional debt & loan settlement in India. Stop bank harassment, resolve dues legally, and become debt-free. Request a free case review today.",
-    keywords: [
-      "Loan Settlement Expert",
-      "Loan Settlement",
-      "Credit Card Settlement",
-      "Loan Settlement Agency",
-      "Loan Settlement Process",
-      "Personal Loan Settlement",
-      "Loan Settlement Company",
-      "Debt Settlement",
-      "Debt Settlement Lawyer",
-      "Debt Settlement Company",
-      "Credit Score",
-      "Loan Settlement Lawyer",
-      "Settle Loans",
-      "Settle Loan",
-      "Anti Harassment Support",
-    ],
+    description: seo.defaultDescription,
+    keywords: seo.keywords,
     authors: [
-      { name: "Adv. Rajesh Verma, Senior Legal Debt Specialist", url: `${cfg.url}/editorial-policy` },
+      {
+        name: seo.authorUrlName || `${cfg.name} Editorial Board`,
+        url: `${cfg.url}/editorial-policy`,
+      },
       { name: `${cfg.name} Editorial Board`, url: `${cfg.url}/editorial-policy` },
     ],
     creator: `${cfg.name} Legal Advisory Board`,
     publisher: cfg.name,
     other: {
-      "article:published_time": "2026-01-15T09:00:00+05:30",
-      "article:modified_time": cms.lastPublishedAt || "2026-10-30T10:00:00+05:30",
-      "publish_date": "2026-01-15T09:00:00+05:30",
-      "revised": "Friday, October 30, 2026",
+      "article:published_time": seo.publishedIso,
+      "article:modified_time": cms.lastPublishedAt || seo.publishedIso,
+      publish_date: seo.publishedIso,
+      revised: seo.modifiedDisplay,
     },
     robots: {
       index: true,
       follow: true,
     },
-    verification: {
-      google: "google4e9d7969e7568ee2",
-    },
+    ...(seo.googleSiteVerification
+      ? {
+          verification: {
+            google: seo.googleSiteVerification,
+          },
+        }
+      : {}),
     alternates: {
       canonical: cfg.url,
       types: {
@@ -68,11 +60,10 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: {
       type: "website",
-      locale: "en_IN",
+      locale: seo.locale,
       url: cfg.url,
-      title: `${cfg.name} | Settle Loans & Become Debt Free`,
-      description:
-        "Settle bank debts and credit cards legally across India. Stop harassment and resolve dues with confidential advisory. Get a free consultation.",
+      title: seo.ogTitle,
+      description: seo.ogDescription,
       siteName: cfg.name,
       images: [
         {
@@ -85,9 +76,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: `${cfg.name} | Professional Debt Relief Services`,
-      description:
-        "Get expert help to settle personal loans and credit card debt. Legal, transparent, and effective loan settlement solutions in India.",
+      title: seo.twitterTitle,
+      description: seo.twitterDescription,
       images: [cfg.logoUrl || "/images/lsa-logo.webp"],
     },
     icons: {
@@ -102,12 +92,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const cms = await getCmsData();
+  const { cms, seo, pageCopy } = await getSiteConfig();
 
   return (
     <html lang="en" className="scroll-smooth">
       <head>
-        <JsonLd type="organization" siteConfig={cms.siteConfig} faqs={cms.faqs} />
+        <JsonLd type="organization" siteConfig={cms.siteConfig} faqs={cms.faqs} seo={seo} />
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLMs.txt" />
         <link
           rel="help"
@@ -127,6 +117,7 @@ export default async function RootLayout({
           siteConfig={cms.siteConfig}
           navigation={cms.navigation}
           services={cms.services}
+          copy={pageCopy}
         />
         <main id="main-content" tabIndex={-1} className="flex-1 w-full focus:outline-none">
           {children}
@@ -135,8 +126,12 @@ export default async function RootLayout({
           siteConfig={cms.siteConfig}
           footerConfig={cms.footer}
           services={cms.services}
+          complianceBadge={pageCopy.footerComplianceBadge}
         />
-        <FloatingActions />
+        <FloatingActions
+          siteConfig={cms.siteConfig}
+          whatsappGreeting={pageCopy.whatsappGreeting}
+        />
       </body>
     </html>
   );

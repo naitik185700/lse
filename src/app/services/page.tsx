@@ -4,23 +4,28 @@ import Link from "next/link";
 import Image from "next/image";
 import { ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
 import ConsultationCta from "@/components/home/ConsultationCta";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `Debt Resolution & Loan Settlement Services in India`,
-    description:
-      "Legal loan settlement services across India: personal loans, credit card debt, business dues, vehicle loans, and anti-harassment protection.",
+    title: pageCopy.servicesPage.metaTitle,
+    description: pageCopy.servicesPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/services`,
+    },
+    openGraph: {
+      title: pageCopy.servicesPage.metaTitle,
+      description: pageCopy.servicesPage.metaDescription,
+      url: `${cms.siteConfig.url}/services`,
     },
   };
 }
 
 export default async function ServicesPage() {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   const services = cms.services.filter((s) => s.active !== false);
+  const copy = pageCopy.servicesPage;
 
   return (
     <div className="bg-white">
@@ -29,13 +34,13 @@ export default async function ServicesPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Full Portfolio of Solutions</span>
+              <span>{copy.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Debt Resolution & Loan Settlement Services
+              {copy.heading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              We offer structured, legal debt settlement assistance and lender negotiation for every loan category. Protect yourself from harassment and secure written loan closure.
+              {copy.intro}
             </p>
           </div>
         </div>
@@ -94,7 +99,7 @@ export default async function ServicesPage() {
                       href={`/services/${service.slug}`}
                       className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#142B3B] group-hover:text-[#B69A6A] transition-colors"
                     >
-                      <span>Explore Service Details</span>
+                      <span>{copy.ctaButtonLabel}</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </Link>
                   </div>
@@ -105,7 +110,7 @@ export default async function ServicesPage() {
         </div>
       </div>
 
-      <ConsultationCta siteConfig={cms.siteConfig} />
+      <ConsultationCta siteConfig={cms.siteConfig} copy={pageCopy.ctaCopy} />
     </div>
   );
 }

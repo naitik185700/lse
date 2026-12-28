@@ -2,23 +2,28 @@ import React from "react";
 import type { Metadata } from "next";
 import { Phone, Mail, MapPin, Clock, ShieldCheck, HeartHandshake } from "lucide-react";
 import ZohoForm from "@/components/forms/ZohoForm";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `Contact Us & Free Consultation | ${cms.siteConfig.name}`,
-    description:
-      "Speak with our senior debt settlement advisors and legal consultants. Free, 100% confidential loan evaluation across India. Stop recovery harassment now.",
+    title: pageCopy.contactPage.metaTitle,
+    description: pageCopy.contactPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/contact`,
+    },
+    openGraph: {
+      title: pageCopy.contactPage.metaTitle,
+      description: pageCopy.contactPage.metaDescription,
+      url: `${cms.siteConfig.url}/contact`,
     },
   };
 }
 
 export default async function ContactPage() {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   const cfg = cms.siteConfig;
+  const copy = pageCopy.contactPage;
 
   return (
     <div className="bg-white">
@@ -27,13 +32,13 @@ export default async function ContactPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs text-[#B69A6A] border border-white/15 mb-3">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Confidential & Non-Judgmental Guidance</span>
+              <span>{copy.badge}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Speak With a Loan Settlement Expert
+              {copy.heading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Facing issues with loan repayments, credit card dues, or recovery calls? Our experts are here to guide you and help you understand your available options.
+              {copy.intro}
             </p>
           </div>
         </div>

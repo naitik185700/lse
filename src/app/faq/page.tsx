@@ -3,28 +3,36 @@ import type { Metadata } from "next";
 import ConsultationCta from "@/components/home/ConsultationCta";
 import JsonLd from "@/components/seo/JsonLd";
 import FaqExplorer from "@/components/faq/FaqExplorer";
-import { getCmsData } from "@/lib/cmsData";
+import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsData();
+  const { cms, pageCopy } = await getSiteConfig();
   return {
-    title: `Frequently Asked Questions (FAQs) | ${cms.siteConfig.name}`,
-    description:
-      "Clear answers to common questions about loan settlement, RBI recovery guidelines, legality, eligibility, and borrower rights across India.",
+    title: pageCopy.faqPage.metaTitle,
+    description: pageCopy.faqPage.metaDescription,
     alternates: {
       canonical: `${cms.siteConfig.url}/faq`,
+    },
+    openGraph: {
+      title: pageCopy.faqPage.metaTitle,
+      description: pageCopy.faqPage.metaDescription,
+      url: `${cms.siteConfig.url}/faq`,
     },
   };
 }
 
 export default async function FaqPage() {
-  const cms = await getCmsData();
+  const { cms, seo, pageCopy } = await getSiteConfig();
 
   return (
     <div className="bg-white">
-      <JsonLd type="faq" siteConfig={cms.siteConfig} faqs={cms.faqs} />
-      <FaqExplorer faqs={cms.faqs} siteConfig={cms.siteConfig} />
-      <ConsultationCta siteConfig={cms.siteConfig} />
+      <JsonLd type="faq" siteConfig={cms.siteConfig} faqs={cms.faqs} seo={seo} />
+      <FaqExplorer
+        faqs={cms.faqs}
+        siteConfig={cms.siteConfig}
+        copy={pageCopy.faqPage}
+      />
+      <ConsultationCta siteConfig={cms.siteConfig} copy={pageCopy.ctaCopy} />
     </div>
   );
 }
