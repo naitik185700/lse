@@ -28,6 +28,7 @@ module.exports = {
         NODE_ENV: 'production',
         PORT: 3006,
         PUBLIC_SITE_URL: 'http://127.0.0.1:3005',
+        PUBLIC_COM_SITE_URL: 'http://127.0.0.1:3005',
         LSE_DATA_DIR: '/var/www/loansettlementexpert/data',
       },
     },

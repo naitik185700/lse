@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Loan Settle Experts — Production VPS Deployment Script
-# Public Site: https://loansettlementexpert.in (Port 3005)
+# Public .in:  https://loansettlementexpert.in (Port 3005)
+# Public .com: https://loansettlementexpert.com (Port 3005)
 # Admin Panel: https://admin.loansettlementexpert.in (Port 3006)
-# Target VPS:  46.202.160.208
 # ==============================================================================
 set -euo pipefail
 
@@ -14,8 +14,8 @@ REPO_URL="https://github.com/naitik185700/lse.git"
 
 echo "==================================================================="
 echo "  LOAN SETTLE EXPERTS — VPS PRODUCTION DEPLOYMENT"
-echo "  Public: loansettlementexpert.in (3005)"
-echo "  Admin:  admin.loansettlementexpert.in (3006)"
+echo "  Public .in/.com: loansettlementexpert.in + .com (3005)"
+echo "  Admin Portal:    admin.loansettlementexpert.in (3006)"
 echo "==================================================================="
 
 # 1. Update OS Packages & Prerequisites
@@ -51,6 +51,15 @@ else
     cd "$APP_DIR"
 fi
 mkdir -p "$DATA_DIR"
+
+# Rollback backup of live store and Nginx configs before modifying anything
+BACKUP_DIR="/var/backups/lse-deploy-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP_DIR"
+if [ -f "${DATA_DIR}/lse-store.json" ]; then
+    cp -f "${DATA_DIR}/lse-store.json" "${BACKUP_DIR}/lse-store.json"
+    echo "Backed up lse-store.json -> ${BACKUP_DIR}/"
+fi
+cp -a /etc/nginx/sites-available/*.conf "${BACKUP_DIR}/" 2>/dev/null || true
 
 # 5. Provision Production Environment Files if Missing
 echo -e "\n[3/7] Checking .env.local and admin/.env.local secrets..."
@@ -91,6 +100,7 @@ REVALIDATION_SECRET=${SHARED_REVAL_SECRET}
 ZOHO_WEBHOOK_SECRET=$(openssl rand -hex 24)
 CRON_SECRET=$(openssl rand -hex 24)
 PUBLIC_SITE_URL=http://127.0.0.1:3005
+PUBLIC_COM_SITE_URL=http://127.0.0.1:3005
 LSE_DATA_DIR=${DATA_DIR}
 ADMIN_BOOTSTRAP_EMAIL=admin@loansettlementexpert.in
 ADMIN_BOOTSTRAP_PASSWORD=${GENERATED_ADMIN_PASS}
@@ -106,13 +116,15 @@ fi
 echo -e "\n[4/7] Installing dependencies and building public website..."
 cd "$APP_DIR"
 npm install
-CI=true npm run build
+rm -rf "${APP_DIR}/.next"
+CI=true npm run build || CI=true npm run build
 
 echo -e "\n[5/7] Installing dependencies, seeding admin, and building Admin Control Center..."
 cd "$ADMIN_DIR"
 npm install
 npm run seed:admin
-CI=true npm run build
+rm -rf "${ADMIN_DIR}/.next"
+CI=true npm run build || CI=true npm run build
 cd "$APP_DIR"
 
 # 7. PM2 Process Launch (Public :3005 + Admin :3006)
@@ -169,6 +181,46 @@ if [ -f "/etc/letsencrypt/live/loansettlementexpert.in/fullchain.pem" ]; then
     ln -sf "$PUBLIC_CONF" "$PUBLIC_ENABLED"
 fi
 
+# --- Public .com Site Nginx (loansettlementexpert.com) ---
+COM_CONF="/etc/nginx/sites-available/loansettlementexpert-com.conf"
+COM_ENABLED="/etc/nginx/sites-enabled/loansettlementexpert-com.conf"
+
+if [ ! -f "/etc/letsencrypt/live/loansettlementexpert.com/fullchain.pem" ]; then
+    cat > "$COM_CONF" << 'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name loansettlementexpert.com www.loansettlementexpert.com;
+
+    client_max_body_size 25M;
+
+    location / {
+        proxy_pass http://127.0.0.1:3005;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+EOF
+    ln -sf "$COM_CONF" "$COM_ENABLED"
+    nginx -t && systemctl reload nginx
+    certbot --nginx -d loansettlementexpert.com -d www.loansettlementexpert.com --non-interactive --agree-tos --register-unsafely-without-email || true
+fi
+
+if [ -f "/etc/letsencrypt/live/loansettlementexpert.com/fullchain.pem" ]; then
+    cp -f "${APP_DIR}/deploy/nginx-loansettlementexpert-com.conf" "$COM_CONF"
+    ln -sf "$COM_CONF" "$COM_ENABLED"
+    echo "✓ SSL enabled for loansettlementexpert.com."
+else
+    echo "Notice: Ensure DNS A records for loansettlementexpert.com & www.loansettlementexpert.com point to this VPS, then run:"
+    echo "  certbot --nginx -d loansettlementexpert.com -d www.loansettlementexpert.com && cp -f ${APP_DIR}/deploy/nginx-loansettlementexpert-com.conf ${COM_CONF} && nginx -t && systemctl reload nginx"
+fi
+
 # --- Admin Subdomain Nginx (admin.loansettlementexpert.in) ---
 ADMIN_CONF="/etc/nginx/sites-available/admin-loansettlementexpert.conf"
 ADMIN_ENABLED="/etc/nginx/sites-enabled/admin-loansettlementexpert.conf"
@@ -216,8 +268,10 @@ nginx -t && systemctl reload nginx
 echo -e "\n==================================================================="
 echo "✓ DEPLOYMENT COMPLETED!"
 echo "==================================================================="
-echo "Public Site: https://loansettlementexpert.in (Port 3005)"
+echo "Public .in:  https://loansettlementexpert.in (Port 3005)"
+echo "Public .com: https://loansettlementexpert.com (Port 3005)"
 echo "Admin Panel: https://admin.loansettlementexpert.in (Port 3006)"
+echo "Backups:     ${BACKUP_DIR}"
 if [ "$CREATED_SECRETS" = true ] && [ -n "$GENERATED_ADMIN_PASS" ]; then
     echo "-------------------------------------------------------------------"
     echo "INITIAL SUPER ADMIN BOOTSTRAP CREDENTIALS (save securely now!):"
