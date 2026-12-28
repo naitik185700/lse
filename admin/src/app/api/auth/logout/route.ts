@@ -42,6 +42,6 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.json({ success: true });
-  clearSessionCookie(response);
+  clearSessionCookie(response, request);
   return response;
 }

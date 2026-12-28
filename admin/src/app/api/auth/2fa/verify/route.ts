@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       success: true,
       user: sanitizeUserForClient(updatedUser),
     });
-    attachSessionCookie(response, sessionToken);
+    attachSessionCookie(response, sessionToken, request);
     return response;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "2FA verification error.";

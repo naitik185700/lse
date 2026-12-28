@@ -164,25 +164,40 @@ export async function verifyActiveSession(token: string | undefined): Promise<{
   return { session: payload, user };
 }
 
-export function attachSessionCookie(response: NextResponse, token: string): void {
+function shouldUseSecureCookie(request?: Request): boolean {
+  if (process.env.NODE_ENV !== "production") return false;
+  if (!request) return true;
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  const isLoopback =
+    host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+  const forwardedProto = (request.headers.get("x-forwarded-proto") || "").toLowerCase();
+  const isHttps = request.url.startsWith("https://") || forwardedProto === "https";
+  return !(isLoopback && !isHttps);
+}
+
+export function attachSessionCookie(
+  response: NextResponse,
+  token: string,
+  request?: Request
+): void {
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: token,
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(request),
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });
 }
 
-export function clearSessionCookie(response: NextResponse): void {
+export function clearSessionCookie(response: NextResponse, request?: Request): void {
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: "",
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(request),
     path: "/",
     maxAge: 0,
   });
