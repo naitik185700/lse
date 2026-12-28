@@ -1,8 +1,15 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { appendAuditLog, mutateDatabase, readDatabase } from "@shared/db/store";
-import type { BlogPost, BlogWorkflowStatus } from "@shared/types/domain";
+import {
+  appendAuditLog,
+  getCmsForDomain,
+  getOrInitCmsForDomain,
+  mutateDatabase,
+  readDatabase,
+} from "@shared/db/store";
+import type { BlogPost, BlogWorkflowStatus, SiteDomain } from "@shared/types/domain";
 import { requireApiAuth } from "@/lib/auth";
+import { resolveAdminApiDomain } from "@/lib/cmsDomain";
 import { hasPermission } from "@/lib/rbac";
 import { triggerPublicRevalidation } from "@/lib/revalidatePublic";
 
@@ -10,15 +17,23 @@ export async function GET(request: Request) {
   const auth = await requireApiAuth(request, "blog:read");
   if (!auth.ok) return auth.response;
 
+  const domainRes = resolveAdminApiDomain(request);
+  if (!domainRes.ok) return domainRes.response;
+
   const db = await readDatabase();
-  return NextResponse.json({ blogs: db.cms.blogs });
+  const cms = getCmsForDomain(db, domainRes.domain);
+  return NextResponse.json({ domain: domainRes.domain, blogs: cms.blogs });
 }
 
 export async function POST(request: Request) {
   const auth = await requireApiAuth(request, "blog:write");
   if (!auth.ok) return auth.response;
 
-  const body = (await request.json()) as Partial<BlogPost>;
+  const body = (await request.json()) as Partial<BlogPost> & { domain?: SiteDomain };
+  const domainRes = resolveAdminApiDomain(request, body.domain);
+  if (!domainRes.ok) return domainRes.response;
+  const domain = domainRes.domain;
+
   if (!body.title?.trim() || !body.slug?.trim()) {
     return NextResponse.json({ error: "Title and slug are required." }, { status: 400 });
   }
@@ -33,13 +48,14 @@ export async function POST(request: Request) {
 
   const created = await mutateDatabase((db) => {
     const now = new Date().toISOString();
+    const targetCms = getOrInitCmsForDomain(db, domain);
     const cleanSlug = body.slug!
       .toLowerCase()
       .replace(/[^a-z0-9-]+/g, "-")
       .replace(/^-+|-+$/g, "");
 
-    if (db.cms.blogs.some((b) => b.slug === cleanSlug)) {
-      throw new Error(`A blog post with slug "${cleanSlug}" already exists.`);
+    if (targetCms.blogs.some((b) => b.slug === cleanSlug)) {
+      throw new Error(`A blog post with slug "${cleanSlug}" already exists on .${domain}.`);
     }
 
     const post: BlogPost = {
@@ -65,17 +81,17 @@ export async function POST(request: Request) {
       updatedAt: now,
     };
 
-    db.cms.blogs.unshift(post);
-    db.cms.lastPublishedAt = now;
+    targetCms.blogs.unshift(post);
+    targetCms.lastPublishedAt = now;
 
     appendAuditLog(db, {
       actorId: auth.user.id,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "BLOG_CREATED",
-      resource: "blog",
+      resource: `blog.${domain}`,
       resourceId: post.slug,
-      details: `Created blog "${post.title}" with status ${post.status}.`,
+      details: `[${domain.toUpperCase()}] Created blog "${post.title}" with status ${post.status}.`,
       status: "SUCCESS",
     });
 
@@ -84,17 +100,25 @@ export async function POST(request: Request) {
 
   const revalidation = await triggerPublicRevalidation(
     ["blogs", "cms"],
-    ["/blog", `/blog/${created.slug}`]
+    ["/blog", `/blog/${created.slug}`],
+    domain
   );
 
-  return NextResponse.json({ blog: created, revalidation }, { status: 201 });
+  return NextResponse.json({ domain, blog: created, revalidation }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
   const auth = await requireApiAuth(request, "blog:write");
   if (!auth.ok) return auth.response;
 
-  const body = (await request.json()) as Partial<BlogPost> & { originalSlug?: string };
+  const body = (await request.json()) as Partial<BlogPost> & {
+    originalSlug?: string;
+    domain?: SiteDomain;
+  };
+  const domainRes = resolveAdminApiDomain(request, body.domain);
+  if (!domainRes.ok) return domainRes.response;
+  const domain = domainRes.domain;
+
   const targetSlug = body.originalSlug || body.slug;
   if (!targetSlug) {
     return NextResponse.json({ error: "Blog slug is required." }, { status: 400 });
@@ -111,13 +135,18 @@ export async function PATCH(request: Request) {
   }
 
   const updated = await mutateDatabase((db) => {
-    const idx = db.cms.blogs.findIndex((b) => b.slug === targetSlug || b.id === body.id);
+    const targetCms = getOrInitCmsForDomain(db, domain);
+    const idx = targetCms.blogs.findIndex((b) => b.slug === targetSlug || b.id === body.id);
     if (idx === -1) return null;
     const now = new Date().toISOString();
-    const prev = db.cms.blogs[idx];
-    db.cms.blogs[idx] = {
+    const prev = targetCms.blogs[idx];
+    const { domain: _ignoredDomain, originalSlug: _ignoredOriginal, ...patchFields } = body;
+    void _ignoredDomain;
+    void _ignoredOriginal;
+
+    targetCms.blogs[idx] = {
       ...prev,
-      ...body,
+      ...patchFields,
       slug: body.slug || prev.slug,
       reviewerName:
         body.status === "APPROVED" || body.status === "PUBLISHED"
@@ -125,20 +154,20 @@ export async function PATCH(request: Request) {
           : prev.reviewerName,
       updatedAt: now,
     };
-    db.cms.lastPublishedAt = now;
+    targetCms.lastPublishedAt = now;
 
     appendAuditLog(db, {
       actorId: auth.user.id,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "BLOG_UPDATED",
-      resource: "blog",
-      resourceId: db.cms.blogs[idx].slug,
-      details: `Updated blog "${db.cms.blogs[idx].title}" (status=${db.cms.blogs[idx].status || "PUBLISHED"}).`,
+      resource: `blog.${domain}`,
+      resourceId: targetCms.blogs[idx].slug,
+      details: `[${domain.toUpperCase()}] Updated blog "${targetCms.blogs[idx].title}" (status=${targetCms.blogs[idx].status || "PUBLISHED"}).`,
       status: "SUCCESS",
     });
 
-    return db.cms.blogs[idx];
+    return targetCms.blogs[idx];
   });
 
   if (!updated) {
@@ -147,15 +176,20 @@ export async function PATCH(request: Request) {
 
   const revalidation = await triggerPublicRevalidation(
     ["blogs", "cms"],
-    ["/blog", `/blog/${updated.slug}`]
+    ["/blog", `/blog/${updated.slug}`],
+    domain
   );
 
-  return NextResponse.json({ blog: updated, revalidation });
+  return NextResponse.json({ domain, blog: updated, revalidation });
 }
 
 export async function DELETE(request: Request) {
   const auth = await requireApiAuth(request, "blog:approve");
   if (!auth.ok) return auth.response;
+
+  const domainRes = resolveAdminApiDomain(request);
+  if (!domainRes.ok) return domainRes.response;
+  const domain = domainRes.domain;
 
   const { searchParams } = new URL(request.url);
   const slug = searchParams.get("slug") || "";
@@ -164,17 +198,18 @@ export async function DELETE(request: Request) {
   }
 
   const deleted = await mutateDatabase((db) => {
-    const idx = db.cms.blogs.findIndex((b) => b.slug === slug);
+    const targetCms = getOrInitCmsForDomain(db, domain);
+    const idx = targetCms.blogs.findIndex((b) => b.slug === slug);
     if (idx === -1) return false;
-    const [removed] = db.cms.blogs.splice(idx, 1);
+    const [removed] = targetCms.blogs.splice(idx, 1);
     appendAuditLog(db, {
       actorId: auth.user.id,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "BLOG_DELETED",
-      resource: "blog",
+      resource: `blog.${domain}`,
       resourceId: slug,
-      details: `Deleted blog "${removed.title}".`,
+      details: `[${domain.toUpperCase()}] Deleted blog "${removed.title}".`,
       status: "SUCCESS",
     });
     return true;
@@ -184,6 +219,10 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Blog post not found." }, { status: 404 });
   }
 
-  const revalidation = await triggerPublicRevalidation(["blogs", "cms"], ["/blog", `/blog/${slug}`]);
-  return NextResponse.json({ success: true, revalidation });
+  const revalidation = await triggerPublicRevalidation(
+    ["blogs", "cms"],
+    ["/blog", `/blog/${slug}`],
+    domain
+  );
+  return NextResponse.json({ success: true, domain, revalidation });
 }

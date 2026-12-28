@@ -44,6 +44,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { Permission, RoleName } from "@shared/types/domain";
+import { useAdminDomain } from "@/components/providers/AdminDomainProvider";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 
 interface NavItem {
   label: string;
@@ -159,17 +161,22 @@ export default function AdminShell({
   user,
   permissions,
   publicSiteUrl,
+  publicComSiteUrl,
   children,
 }: {
   user: { id: string; name: string; email: string; role: RoleName; department: string };
   permissions: Permission[];
   publicSiteUrl: string;
+  publicComSiteUrl: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { domain } = useAdminDomain();
   const [drawerOpenPath, setDrawerOpenPath] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const activePublicUrl = domain === "com" ? publicComSiteUrl : publicSiteUrl;
 
   const mobileOpen = drawerOpenPath === pathname;
 
@@ -302,13 +309,15 @@ export default function AdminShell({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <DomainSwitchBar compact />
+
             <a
-              href={publicSiteUrl}
+              href={activePublicUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              <span>Public Site</span>
+              <span>Public .{domain.toUpperCase()}</span>
               <ExternalLink className="w-3.5 h-3.5 text-emerald-600" />
             </a>
 

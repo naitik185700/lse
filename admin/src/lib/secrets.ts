@@ -32,8 +32,27 @@ export function getCronSecret(): string {
   return requireSecret("CRON_SECRET", 16);
 }
 
-export function getPublicSiteUrl(): string {
+export function getPublicSiteUrl(domain: "in" | "com" = "in"): string {
+  if (domain === "com") {
+    const comUrl = process.env.PUBLIC_COM_SITE_URL?.trim();
+    if (comUrl) return comUrl.replace(/\/+$/, "");
+  }
   return (process.env.PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+}
+
+export function getPublicDisplayUrls(): { in: string; com: string } {
+  const inUrl = getPublicSiteUrl("in");
+  const explicitCom = process.env.PUBLIC_COM_SITE_URL?.trim().replace(/\/+$/, "");
+  if (explicitCom) {
+    return { in: inUrl, com: explicitCom };
+  }
+  if (/loansettlementexpert\.in/i.test(inUrl)) {
+    return { in: inUrl, com: inUrl.replace(/loansettlementexpert\.in/i, "loansettlementexpert.com") };
+  }
+  if (inUrl.includes("localhost") || inUrl.includes("127.0.0.1")) {
+    return { in: inUrl, com: "http://localhost:3012" };
+  }
+  return { in: inUrl, com: "https://loansettlementexpert.com" };
 }
 
 export function getSecurityPostureSnapshot() {

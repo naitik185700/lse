@@ -1,46 +1,24 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import type { FAQItem } from "@shared/types/domain";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import Modal from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
+import { useDomainCms } from "@/lib/useDomainCms";
 
 export default function FaqCmsPage() {
-  const toast = useToast();
-  const [faqs, setFaqs] = useState<FAQItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { domain, cms, loading, saveSection } = useDomainCms();
+  const faqs = cms?.faqs || [];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<FAQItem>({ question: "", answer: "", category: "General & Legality" });
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const res = await fetch("/api/admin/cms");
-      const data = await res.json();
-      if (active) {
-        if (res.ok) setFaqs(data.cms?.faqs || []);
-        setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const persist = async (next: FAQItem[]) => {
-    const res = await fetch("/api/admin/cms", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section: "faqs", data: next, revalidationPaths: ["/faq", "/"] }),
+    await saveSection("faqs", next, {
+      revalidationPaths: ["/faq", "/"],
+      successMessage: `FAQs updated for .${domain.toUpperCase()} & revalidated.`,
     });
-    const data = await res.json();
-    if (res.ok) {
-      setFaqs(data.cms.faqs);
-      toast.success("FAQs updated & public site revalidated.");
-    } else {
-      toast.error(data.error || "Update failed");
-    }
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -52,19 +30,25 @@ export default function FaqCmsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">FAQs Manager</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">FAQs Manager</h1>
+            <DomainBadge domain={domain} />
+          </div>
           <p className="text-sm text-slate-500">Manage questions & answers synced to /faq and FAQPage JSON-LD schema.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add FAQ</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add FAQ</span>
+          </button>
+        </div>
       </div>
 
       {loading ? (

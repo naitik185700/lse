@@ -1,39 +1,23 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Plus, Trash2, Video } from "lucide-react";
 import type { VideoItem } from "@shared/types/domain";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import Modal from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
+import { useDomainCms } from "@/lib/useDomainCms";
 
 export default function VideosCmsPage() {
-  const toast = useToast();
-  const [videos, setVideos] = useState<VideoItem[]>([]);
+  const { domain, cms, saveSection } = useDomainCms();
+  const videos = cms?.videos || [];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({ title: "", embedUrl: "", category: "Borrower Rights", duration: "05:00" });
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const res = await fetch("/api/admin/cms");
-      const data = await res.json();
-      if (active && res.ok) setVideos(data.cms?.videos || []);
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const persist = async (next: VideoItem[]) => {
-    const res = await fetch("/api/admin/cms", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section: "videos", data: next }),
+    await saveSection("videos", next, {
+      successMessage: `Videos library updated for .${domain.toUpperCase()}.`,
     });
-    if (res.ok) {
-      setVideos(next);
-      toast.success("Videos library updated.");
-    }
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -53,19 +37,25 @@ export default function VideosCmsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Videos Library CMS</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Videos Library CMS</h1>
+            <DomainBadge domain={domain} />
+          </div>
           <p className="text-sm text-slate-500">Manage educational debt-relief videos and YouTube embeds.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Video</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Video</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

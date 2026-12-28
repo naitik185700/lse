@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { createInitialDatabase } from "../seed/enterpriseSeed";
+import { createInitialComCms } from "../seed/comSeed";
 import type {
   AuditLogEntry,
   LeadNote,
@@ -10,6 +11,8 @@ import type {
   LeadSource,
   LseDatabase,
   RoleName,
+  SiteDomain,
+  WebsiteCmsData,
 } from "../types/domain";
 
 export function resolveDataDir(): string {
@@ -140,6 +143,34 @@ export function appendAuditLog(
     db.auditLogs = db.auditLogs.slice(0, 1000);
   }
   return record;
+}
+
+export function parseStrictSiteDomain(value: string | null | undefined): SiteDomain | null {
+  if (!value) return null;
+  const trimmed = value.trim().toLowerCase();
+  if (trimmed === "in" || trimmed === "com") return trimmed;
+  return null;
+}
+
+export function parseAdminDomain(value: string | null | undefined): SiteDomain {
+  return parseStrictSiteDomain(value) || "in";
+}
+
+export function getCmsForDomain(db: LseDatabase, domain: SiteDomain): WebsiteCmsData {
+  if (domain === "com") {
+    return db.comCms ?? createInitialComCms();
+  }
+  return db.cms;
+}
+
+export function getOrInitCmsForDomain(db: LseDatabase, domain: SiteDomain): WebsiteCmsData {
+  if (domain === "com") {
+    if (!db.comCms) {
+      db.comCms = createInitialComCms();
+    }
+    return db.comCms;
+  }
+  return db.cms;
 }
 
 export function normalizeIndianPhone(phone: string): string {

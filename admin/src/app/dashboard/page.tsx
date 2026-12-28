@@ -12,8 +12,9 @@ import {
   ArrowRight,
   Clock,
 } from "lucide-react";
-import { readDatabase } from "@shared/db/store";
+import { getCmsForDomain, readDatabase } from "@shared/db/store";
 import { formatINR } from "@shared/domain/settlement";
+import DomainBadge from "@/components/ui/DomainBadge";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { requireServerAuth } from "@/lib/auth";
 
@@ -25,18 +26,21 @@ export default async function DashboardOverviewPage({
   const { user } = await requireServerAuth("dashboard:view");
   const params = await searchParams;
   const db = await readDatabase();
+  const comCms = getCmsForDomain(db, "com");
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const totalLeads = db.leads.length;
+  const leadsIn = db.leads.filter((l) => (l.domain || "in") === "in").length;
+  const leadsCom = db.leads.filter((l) => l.domain === "com").length;
   const newLeadsToday = db.leads.filter((l) => l.createdAt.slice(0, 10) === todayIso).length;
   const onboardedClients = db.clients.length;
   const activeLegalCases = db.legalCases.filter(
     (c) => c.status !== "SETTLED" && c.status !== "DISPOSED"
   ).length;
   const harassmentCases = db.harassmentCases.filter((h) => h.status !== "RESOLVED").length;
-  const publishedBlogs = db.cms.blogs.filter(
-    (b) => !b.status || b.status === "PUBLISHED"
-  ).length;
+  const publishedBlogs =
+    db.cms.blogs.filter((b) => !b.status || b.status === "PUBLISHED").length +
+    comCms.blogs.filter((b) => !b.status || b.status === "PUBLISHED").length;
   const pipelineValue = Math.max(
     db.leads.filter((l) => l.status !== "LOST").reduce((a, b) => a + (b.debtAmountNumeric || 0), 0),
     db.clients.reduce((a, b) => a + (b.totalDebt || 0), 0)
@@ -66,7 +70,7 @@ export default async function DashboardOverviewPage({
             Executive Operations Overview
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Live CRM pipeline, anti-harassment escalations, legal case status, and CMS activity.
+            Live CRM pipeline (.IN: {leadsIn} leads • .COM: {leadsCom} leads), legal cases, and dual-site CMS activity.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -117,7 +121,10 @@ export default async function DashboardOverviewPage({
             {db.leads.slice(0, 6).map((lead) => (
               <div key={lead.id} className="px-5 py-3.5 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 truncate">{lead.fullName}</p>
+                  <div className="flex items-center gap-1.5">
+                    <DomainBadge domain={lead.domain} />
+                    <p className="text-sm font-semibold text-slate-900 truncate">{lead.fullName}</p>
+                  </div>
                   <p className="text-xs text-slate-500 truncate">
                     {lead.phoneNormalized} • {lead.loanType} • {lead.debtAmount || "Amount N/A"}
                   </p>

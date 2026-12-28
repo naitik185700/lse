@@ -962,6 +962,7 @@ export interface VoiceAiCallLog {
 export interface LseDatabase {
   version: number;
   cms: WebsiteCmsData;
+  comCms?: WebsiteCmsData;
   leads: LeadRecord[];
   leadDistribution: LeadDistributionConfig;
   clients: ClientProfile[];

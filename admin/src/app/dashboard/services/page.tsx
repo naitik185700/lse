@@ -1,54 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Pencil, Plus, Loader2 } from "lucide-react";
 import type { ServiceDetail } from "@shared/types/domain";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import Modal from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
+import { useDomainCms } from "@/lib/useDomainCms";
 
 export default function ServicesCmsPage() {
-  const toast = useToast();
-  const [services, setServices] = useState<ServiceDetail[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { domain, cms, loading, saveSection } = useDomainCms();
+  const services = cms?.services || [];
   const [editing, setEditing] = useState<ServiceDetail | null>(null);
   const [isNew, setIsNew] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const res = await fetch("/api/admin/cms");
-      const data = await res.json();
-      if (active) {
-        if (res.ok) setServices(data.cms?.services || []);
-        setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const saveAll = async (nextServices: ServiceDetail[], revalPath?: string) => {
-    const res = await fetch("/api/admin/cms", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        section: "services",
-        data: nextServices,
-        revalidationPaths: revalPath ? ["/services", revalPath] : ["/services"],
-      }),
+    const updated = await saveSection("services", nextServices, {
+      revalidationPaths: revalPath ? ["/services", revalPath] : ["/services"],
+      successMessage: `Service saved for .${domain.toUpperCase()} & revalidated!`,
     });
-    const out = await res.json();
-    if (res.ok) {
-      setServices(out.cms.services);
-      toast.success(
-        out.revalidation?.revalidated
-          ? "Service saved & public site revalidated!"
-          : "Service saved to shared store."
-      );
+    if (updated) {
       setEditing(null);
-    } else {
-      toast.error(out.error || "Save failed");
     }
   };
 
@@ -67,39 +39,48 @@ export default function ServicesCmsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Services CMS</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Services CMS</h1>
+            <DomainBadge domain={domain} />
+          </div>
           <p className="text-sm text-slate-500 mt-0.5">
             Manage all settlement service landing pages, SEO metadata, and active status.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setIsNew(true);
-            setEditing({
-              slug: "",
-              legacyUrl: "",
-              title: "",
-              h1: "",
-              image: "/images/services/comprehensive-loan-settlement-services.jpeg",
-              metaTitle: "",
-              metaDescription: "",
-              keywords: "",
-              active: true,
-              sections: [
-                {
-                  heading: "Overview",
-                  paragraphs: ["Structured legal debt resolution support."],
-                  items: ["RBI Fair Practice Compliance"],
-                },
-              ],
-            });
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Service</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <button
+            type="button"
+            onClick={() => {
+              setIsNew(true);
+              setEditing({
+                slug: "",
+                legacyUrl: "",
+                title: "",
+                h1: "",
+                image:
+                  domain === "com"
+                    ? "/images/com/services/loan-settlement-services.jpg"
+                    : "/images/services/comprehensive-loan-settlement-services.jpeg",
+                metaTitle: "",
+                metaDescription: "",
+                keywords: "",
+                active: true,
+                sections: [
+                  {
+                    heading: "Overview",
+                    paragraphs: ["Structured legal debt resolution support."],
+                    items: ["RBI Fair Practice Compliance"],
+                  },
+                ],
+              });
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Service</span>
+          </button>
+        </div>
       </div>
 
       {loading ? (

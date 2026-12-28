@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { createOrMergeLead, readDatabase } from "@shared/db/store";
-import type { LeadSource } from "@shared/types/domain";
+import { createOrMergeLead, parseAdminDomain, readDatabase } from "@shared/db/store";
+import type { LeadSource, SiteDomain } from "@shared/types/domain";
 import { requireApiAuth } from "@/lib/auth";
 
 export async function GET(request: Request) {
@@ -9,6 +9,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") || "").trim().toLowerCase();
+  const domainFilter = (searchParams.get("domain") || "ALL").trim().toLowerCase();
   const status = (searchParams.get("status") || "").trim();
   const source = (searchParams.get("source") || "").trim();
   const assignedTo = (searchParams.get("assignedTo") || "").trim();
@@ -18,7 +19,17 @@ export async function GET(request: Request) {
   const pageSize = Math.min(50, Math.max(5, Number(searchParams.get("pageSize") || 15)));
 
   const db = await readDatabase();
+  const domainCounts = {
+    all: db.leads.length,
+    in: db.leads.filter((l) => (l.domain || "in") === "in").length,
+    com: db.leads.filter((l) => l.domain === "com").length,
+  };
+
   const filtered = db.leads.filter((lead) => {
+    const leadDomain = lead.domain || "in";
+    if ((domainFilter === "in" || domainFilter === "com") && leadDomain !== domainFilter) {
+      return false;
+    }
     if (status && status !== "ALL" && lead.status !== status) return false;
     if (source && source !== "ALL" && lead.source !== source) return false;
     if (assignedTo && assignedTo !== "ALL") {
@@ -42,6 +53,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     leads: items,
     total,
+    domainCounts,
     page,
     pageSize,
     totalPages,
@@ -55,6 +67,7 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as {
+      domain?: SiteDomain;
       fullName?: string;
       phone?: string;
       email?: string;
@@ -73,7 +86,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const domain = parseAdminDomain(body.domain);
     const result = await createOrMergeLead({
+      domain,
       fullName: body.fullName,
       phone: body.phone,
       email: body.email,

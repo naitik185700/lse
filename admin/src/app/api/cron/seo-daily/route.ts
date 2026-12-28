@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { appendAuditLog, mutateDatabase } from "@shared/db/store";
+import { appendAuditLog, getCmsForDomain, mutateDatabase } from "@shared/db/store";
 import type { SeoAuditReport } from "@shared/types/domain";
 import { requireApiAuth } from "@/lib/auth";
 import { getCronSecret } from "@/lib/secrets";
@@ -14,25 +14,36 @@ function safeEqual(a: string, b: string): boolean {
 
 async function runDailySeoAudit(triggeredBy: string): Promise<SeoAuditReport> {
   return mutateDatabase((db) => {
-    const missingServiceMetas = db.cms.services.filter(
+    const comCms = getCmsForDomain(db, "com");
+    const missingInServices = db.cms.services.filter(
       (s) => s.active !== false && !s.metaDescription?.trim()
     );
-    const missingBlogMetas = db.cms.blogs.filter(
+    const missingComServices = comCms.services.filter(
+      (s) => s.active !== false && !s.metaDescription?.trim()
+    );
+    const missingInBlogs = db.cms.blogs.filter(
+      (b) => (!b.status || b.status === "PUBLISHED") && !b.description?.trim()
+    );
+    const missingComBlogs = comCms.blogs.filter(
       (b) => (!b.status || b.status === "PUBLISHED") && !b.description?.trim()
     );
 
-    const missingCount = missingServiceMetas.length + missingBlogMetas.length;
-    const publishedBlogs = db.cms.blogs.filter((b) => !b.status || b.status === "PUBLISHED").length;
-    const activeServices = db.cms.services.filter((s) => s.active !== false).length;
-    const indexedPages = 11 + activeServices + publishedBlogs;
+    const missingServiceMetas = [...missingInServices, ...missingComServices];
+    const missingCount = missingServiceMetas.length + missingInBlogs.length + missingComBlogs.length;
+    const inPublishedBlogs = db.cms.blogs.filter((b) => !b.status || b.status === "PUBLISHED").length;
+    const comPublishedBlogs = comCms.blogs.filter((b) => !b.status || b.status === "PUBLISHED").length;
+    const inActiveServices = db.cms.services.filter((s) => s.active !== false).length;
+    const comActiveServices = comCms.services.filter((s) => s.active !== false).length;
+    const indexedPages =
+      22 + inActiveServices + comActiveServices + inPublishedBlogs + comPublishedBlogs;
 
     const score = Math.max(60, 100 - missingCount * 4);
     const findings: string[] = [
-      `Audited ${indexedPages} indexable URLs (11 core, ${activeServices} services, ${publishedBlogs} published blogs).`,
+      `Audited .in (${11 + inActiveServices + inPublishedBlogs} URLs) & .com (${11 + comActiveServices + comPublishedBlogs} URLs) across ${indexedPages} total indexable routes.`,
       missingCount === 0
-        ? "All active service and blog pages have meta descriptions."
+        ? "All active service and blog pages across .in and .com have meta descriptions."
         : `${missingCount} page(s) missing meta descriptions: ${missingServiceMetas.map((s) => s.slug).join(", ")}.`,
-      `Active 301/302 redirect rules: ${db.cms.redirects.filter((r) => r.enabled).length}.`,
+      `Active redirects — .in: ${db.cms.redirects.filter((r) => r.enabled).length}, .com: ${comCms.redirects.filter((r) => r.enabled).length}.`,
     ];
 
     const report: SeoAuditReport = {

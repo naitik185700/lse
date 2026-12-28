@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { readDatabase } from "@shared/db/store";
+import { getCmsForDomain, readDatabase } from "@shared/db/store";
 import type { DomainSiteBundle, SiteDomain, WebsiteCmsData } from "@shared/types/domain";
 import { COM_CONTENT_BUNDLE } from "@/config/content/com";
 import { IN_CONTENT_BUNDLE } from "@/config/content/in";
@@ -26,18 +26,35 @@ const getCachedInBundle = unstable_cache(
 );
 
 /**
+ * Domain-isolated cache for .com live CMS data stored in shared/db/store.ts (db.comCms).
+ * Falls back cleanly to initial COM_CONTENT_BUNDLE defaults when unedited, and includes
+ * lastPublishedAt in the cache key so code deploys never serve stale .next/cache/fetch-cache.
+ */
+const getCachedComBundle = unstable_cache(
+  async (): Promise<DomainSiteBundle> => {
+    const db = await readDatabase();
+    const liveComCms: WebsiteCmsData = getCmsForDomain(db, "com");
+    return {
+      ...COM_CONTENT_BUNDLE,
+      cms: liveComCms,
+    };
+  },
+  ["lse-site-bundle", "domain:com", COM_CONTENT_BUNDLE.cms.lastPublishedAt],
+  {
+    tags: ["cms:com", "com"],
+    revalidate: 3600,
+  }
+);
+
+/**
  * Explicitly fetches configuration for a supplied SiteDomain ("in" | "com")
  * without relying on mutable globals. Safe for automated unit tests too.
- *
- * .com configuration is a static in-memory module constant so code updates
- * take effect immediately across rebuilds without stale .next/cache/fetch-cache
- * entries or cross-domain contamination.
  */
 export async function getSiteConfigForDomain(
   domain: SiteDomain
 ): Promise<DomainSiteBundle> {
   if (domain === "com") {
-    return COM_CONTENT_BUNDLE;
+    return getCachedComBundle();
   }
   return getCachedInBundle();
 }

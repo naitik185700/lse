@@ -1,15 +1,28 @@
 import { NextResponse } from "next/server";
-import { appendAuditLog, mutateDatabase, readDatabase } from "@shared/db/store";
-import type { WebsiteCmsData } from "@shared/types/domain";
+import {
+  appendAuditLog,
+  getCmsForDomain,
+  getOrInitCmsForDomain,
+  mutateDatabase,
+  readDatabase,
+} from "@shared/db/store";
+import type { SiteDomain, WebsiteCmsData } from "@shared/types/domain";
 import { requireApiAuth } from "@/lib/auth";
+import { resolveAdminApiDomain } from "@/lib/cmsDomain";
 import { triggerPublicRevalidation } from "@/lib/revalidatePublic";
 
 export async function GET(request: Request) {
   const auth = await requireApiAuth(request, "cms:read");
   if (!auth.ok) return auth.response;
 
+  const domainRes = resolveAdminApiDomain(request);
+  if (!domainRes.ok) return domainRes.response;
+
   const db = await readDatabase();
-  return NextResponse.json({ cms: db.cms });
+  return NextResponse.json({
+    domain: domainRes.domain,
+    cms: getCmsForDomain(db, domainRes.domain),
+  });
 }
 
 export async function PUT(request: Request) {
@@ -18,10 +31,15 @@ export async function PUT(request: Request) {
 
   try {
     const body = (await request.json()) as {
+      domain?: SiteDomain;
       section?: keyof WebsiteCmsData | "bulk";
       data?: unknown;
       revalidationPaths?: string[];
     };
+
+    const domainRes = resolveAdminApiDomain(request, body.domain);
+    if (!domainRes.ok) return domainRes.response;
+    const domain = domainRes.domain;
 
     if (!body.section || body.data === undefined) {
       return NextResponse.json(
@@ -32,18 +50,25 @@ export async function PUT(request: Request) {
 
     const updated = await mutateDatabase((db) => {
       const now = new Date().toISOString();
+      const targetCms = getOrInitCmsForDomain(db, domain);
+
       if (body.section === "bulk" && typeof body.data === "object" && body.data !== null) {
-        db.cms = {
-          ...db.cms,
+        const merged: WebsiteCmsData = {
+          ...targetCms,
           ...(body.data as Partial<WebsiteCmsData>),
           lastPublishedAt: now,
         };
+        if (domain === "com") {
+          db.comCms = merged;
+        } else {
+          db.cms = merged;
+        }
       } else if (body.section && body.section !== "bulk") {
-        (db.cms as unknown as Record<string, unknown>)[body.section] = body.data;
+        (targetCms as unknown as Record<string, unknown>)[body.section] = body.data;
         if (body.section === "services" && Array.isArray(body.data)) {
           // Keep homepageServices titles/images synchronized for matching slugs
           const services = body.data as WebsiteCmsData["services"];
-          db.cms.homepageServices = services
+          targetCms.homepageServices = services
             .filter((s) => s.active !== false)
             .map((s) => ({
               slug: s.slug,
@@ -51,7 +76,7 @@ export async function PUT(request: Request) {
               image: s.image,
               summary:
                 s.sections?.[0]?.paragraphs?.[0] ||
-                db.cms.homepageServices.find((hs) => hs.slug === s.slug)?.summary ||
+                targetCms.homepageServices.find((hs) => hs.slug === s.slug)?.summary ||
                 s.title,
               bullets: s.sections?.[0]?.items?.slice(0, 3) || [],
             }));
@@ -60,10 +85,10 @@ export async function PUT(request: Request) {
           const allT = body.data as WebsiteCmsData["testimonials"];
           const featured = allT.filter((t) => t.featuredOnHome && t.status !== "DRAFT");
           if (featured.length > 0) {
-            db.cms.homepageTestimonials = featured.slice(0, 4);
+            targetCms.homepageTestimonials = featured.slice(0, 4);
           }
         }
-        db.cms.lastPublishedAt = now;
+        targetCms.lastPublishedAt = now;
       }
 
       appendAuditLog(db, {
@@ -71,20 +96,21 @@ export async function PUT(request: Request) {
         actorEmail: auth.user.email,
         actorRole: auth.user.role,
         action: "CMS_UPDATED",
-        resource: `cms.${String(body.section)}`,
-        details: `Updated CMS section ${String(body.section)} and triggered public ISR revalidation.`,
+        resource: `cms.${domain}.${String(body.section)}`,
+        details: `[${domain.toUpperCase()}] Updated CMS section ${String(body.section)} and triggered public ISR revalidation.`,
         status: "SUCCESS",
       });
 
-      return db.cms;
+      return getCmsForDomain(db, domain);
     });
 
     const revalidation = await triggerPublicRevalidation(
       ["cms", "services", "redirects", "calculator", "seo"],
-      body.revalidationPaths || []
+      body.revalidationPaths || [],
+      domain
     );
 
-    return NextResponse.json({ cms: updated, revalidation });
+    return NextResponse.json({ domain, cms: updated, revalidation });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to update CMS.";
     return NextResponse.json({ error: message }, { status: 500 });

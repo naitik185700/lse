@@ -1,6 +1,7 @@
 import { DEFAULT_CALCULATOR_DEFAULTS } from "../domain/settlement";
 import type { LseDatabase, RedirectRule } from "../types/domain";
 import { BLOG_POSTS } from "./blogsSeed";
+import { createInitialComCms } from "./comSeed";
 import { HOMEPAGE_SERVICES } from "./homepageServicesSeed";
 import { SERVICES } from "./servicesSeed";
 import {
@@ -252,6 +253,7 @@ export function createInitialDatabase(): LseDatabase {
       privacySections: PRIVACY_SECTIONS,
       lastPublishedAt: now,
     },
+    comCms: createInitialComCms(),
     leads: [
       {
         id: "lead-1001",

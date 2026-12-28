@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import { NextResponse } from "next/server";
-import { appendAuditLog, getStoreFilePath, mutateDatabase, readDatabase } from "@shared/db/store";
+import { appendAuditLog, getCmsForDomain, getStoreFilePath, mutateDatabase, readDatabase } from "@shared/db/store";
 import { requireApiAuth } from "@/lib/auth";
 
 export async function GET(request: Request) {
@@ -8,6 +8,7 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
 
   const db = await readDatabase();
+  const comCms = getCmsForDomain(db, "com");
   const filePath = getStoreFilePath();
   let sizeBytes = 0;
   let lastModified = "";
@@ -54,16 +55,22 @@ export async function GET(request: Request) {
     },
     counts: {
       leads: db.leads.length,
+      leadsIn: db.leads.filter((l) => (l.domain || "in") === "in").length,
+      leadsCom: db.leads.filter((l) => l.domain === "com").length,
       clients: db.clients.length,
       legalCases: db.legalCases.length,
       bankNotices: db.bankNotices.length,
       harassmentCases: db.harassmentCases.length,
       payments: db.payments.length,
-      services: db.cms.services.length,
-      blogs: db.cms.blogs.length,
-      faqs: db.cms.faqs.length,
-      testimonials: db.cms.testimonials.length,
-      redirects: db.cms.redirects.length,
+      inServices: db.cms.services.length,
+      inBlogs: db.cms.blogs.length,
+      inFaqs: db.cms.faqs.length,
+      inTestimonials: db.cms.testimonials.length,
+      inRedirects: db.cms.redirects.length,
+      comServices: comCms.services.length,
+      comBlogs: comCms.blogs.length,
+      comFaqs: comCms.faqs.length,
+      comRedirects: comCms.redirects.length,
       users: db.users.length,
       auditLogs: db.auditLogs.length,
     },

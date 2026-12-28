@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Plus, Trash2, Newspaper } from "lucide-react";
 import type { MediaPressItem } from "@shared/types/domain";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import Modal from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
+import { useDomainCms } from "@/lib/useDomainCms";
 
 export default function MediaPressCmsPage() {
-  const toast = useToast();
-  const [items, setItems] = useState<MediaPressItem[]>([]);
+  const { domain, cms, saveSection } = useDomainCms();
+  const items = cms?.mediaPress || [];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({
     title: "",
@@ -18,28 +20,10 @@ export default function MediaPressCmsPage() {
     excerpt: "",
   });
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const res = await fetch("/api/admin/cms");
-      const data = await res.json();
-      if (active && res.ok) setItems(data.cms?.mediaPress || []);
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const persist = async (next: MediaPressItem[]) => {
-    const res = await fetch("/api/admin/cms", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section: "mediaPress", data: next }),
+    await saveSection("mediaPress", next, {
+      successMessage: `Media & Press updated for .${domain.toUpperCase()}.`,
     });
-    if (res.ok) {
-      setItems(next);
-      toast.success("Media & Press updated.");
-    }
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -51,15 +35,21 @@ export default function MediaPressCmsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Media & Press Mentions</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Media & Press Mentions</h1>
+            <DomainBadge domain={domain} />
+          </div>
           <p className="text-sm text-slate-500">Manage external publications, legal features, and press citations.</p>
         </div>
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-          <Plus className="w-4 h-4" />
-          <span>Add Press Mention</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+            <Plus className="w-4 h-4" />
+            <span>Add Press Mention</span>
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3">

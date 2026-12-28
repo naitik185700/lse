@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { readDatabase } from "@shared/db/store";
+import { getCmsForDomain, readDatabase } from "@shared/db/store";
 import {
   DEV_DOMAIN_COOKIE_NAME,
   DOMAIN_HEADER_NAME,
@@ -52,18 +52,18 @@ export async function proxy(request: NextRequest) {
   const domain = resolution.domain;
   sanitizedHeaders.set(DOMAIN_HEADER_NAME, domain);
 
-  // Skip CMS redirects for API/static metadata routes
+  // Skip CMS redirects for API/static metadata routes; resolve per-domain redirect rules
   if (
     !pathname.startsWith("/api/") &&
     pathname !== "/sitemap.xml" &&
     pathname !== "/robots.txt" &&
     pathname !== "/llms.txt" &&
-    pathname !== "/llms-full.txt" &&
-    domain === "in"
+    pathname !== "/llms-full.txt"
   ) {
     try {
       const db = await readDatabase();
-      const match = db.cms.redirects.find(
+      const domainCms = getCmsForDomain(db, domain);
+      const match = domainCms.redirects.find(
         (r) =>
           r.enabled &&
           r.source.toLowerCase() === pathname.toLowerCase() &&

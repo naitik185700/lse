@@ -12,7 +12,8 @@ import {
   ArrowUpRight,
   Loader2,
 } from "lucide-react";
-import type { EmployeeStaffProfile, LeadRecord, LeadSource, LeadStatus } from "@shared/types/domain";
+import type { EmployeeStaffProfile, LeadRecord, LeadSource, LeadStatus, SiteDomain } from "@shared/types/domain";
+import DomainBadge from "@/components/ui/DomainBadge";
 import Modal from "@/components/ui/Modal";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -39,12 +40,14 @@ export default function LeadsPage() {
   const toast = useToast();
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [employees, setEmployees] = useState<EmployeeStaffProfile[]>([]);
+  const [domainCounts, setDomainCounts] = useState({ all: 0, in: 0, com: 0 });
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [q, setQ] = useState("");
+  const [domainFilter, setDomainFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [sourceFilter, setSourceFilter] = useState("ALL");
   const [assignedFilter, setAssignedFilter] = useState("ALL");
@@ -56,6 +59,7 @@ export default function LeadsPage() {
   const [noteText, setNoteText] = useState("");
   const [noteType, setNoteType] = useState<"CALL" | "WHATSAPP" | "EMAIL">("CALL");
   const [newLead, setNewLead] = useState({
+    domain: "in" as SiteDomain,
     fullName: "",
     phone: "",
     email: "",
@@ -72,6 +76,7 @@ export default function LeadsPage() {
         pageSize: "12",
       });
       if (q.trim()) params.set("q", q.trim());
+      if (domainFilter !== "ALL") params.set("domain", domainFilter);
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (sourceFilter !== "ALL") params.set("source", sourceFilter);
       if (assignedFilter !== "ALL") params.set("assignedTo", assignedFilter);
@@ -84,6 +89,7 @@ export default function LeadsPage() {
 
       setLeads(data.leads || []);
       setEmployees(data.employees || []);
+      if (data.domainCounts) setDomainCounts(data.domainCounts);
       setTotal(data.total || 0);
       setTotalPages(data.totalPages || 1);
     } catch (err: unknown) {
@@ -91,7 +97,7 @@ export default function LeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, q, statusFilter, sourceFilter, assignedFilter, dateFrom, dateTo, toast]);
+  }, [page, q, domainFilter, statusFilter, sourceFilter, assignedFilter, dateFrom, dateTo, toast]);
 
   useEffect(() => {
     let active = true;
@@ -102,6 +108,7 @@ export default function LeadsPage() {
           pageSize: "12",
         });
         if (q.trim()) params.set("q", q.trim());
+        if (domainFilter !== "ALL") params.set("domain", domainFilter);
         if (statusFilter !== "ALL") params.set("status", statusFilter);
         if (sourceFilter !== "ALL") params.set("source", sourceFilter);
         if (assignedFilter !== "ALL") params.set("assignedTo", assignedFilter);
@@ -114,6 +121,7 @@ export default function LeadsPage() {
         if (active) {
           setLeads(data.leads || []);
           setEmployees(data.employees || []);
+          if (data.domainCounts) setDomainCounts(data.domainCounts);
           setTotal(data.total || 0);
           setTotalPages(data.totalPages || 1);
         }
@@ -126,7 +134,7 @@ export default function LeadsPage() {
     return () => {
       active = false;
     };
-  }, [page, q, statusFilter, sourceFilter, assignedFilter, dateFrom, dateTo, toast]);
+  }, [page, q, domainFilter, statusFilter, sourceFilter, assignedFilter, dateFrom, dateTo, toast]);
 
   const handleUpdateLead = async (
     leadId: string,
@@ -188,6 +196,7 @@ export default function LeadsPage() {
       );
       setCreateOpen(false);
       setNewLead({
+        domain: "in",
         fullName: "",
         phone: "",
         email: "",
@@ -210,7 +219,7 @@ export default function LeadsPage() {
             Lead Management Desk
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            {total} total lead(s) • Real-time sync with public website forms, duplicate detection, and staff disbursement.
+            {total} matching lead(s) • .IN ({domainCounts.in}) & .COM ({domainCounts.com}) • Real-time sync with duplicate detection.
           </p>
         </div>
         <button
@@ -224,7 +233,7 @@ export default function LeadsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
         <div className="relative lg:col-span-2">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input
@@ -239,6 +248,20 @@ export default function LeadsPage() {
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600"
           />
         </div>
+
+        <select
+          value={domainFilter}
+          onChange={(e) => {
+            setPage(1);
+            setDomainFilter(e.target.value);
+          }}
+          aria-label="Filter by website domain"
+          className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white font-medium"
+        >
+          <option value="ALL">All Domains ({domainCounts.all})</option>
+          <option value="in">.IN Site ({domainCounts.in})</option>
+          <option value="com">.COM Site ({domainCounts.com})</option>
+        </select>
 
         <select
           value={statusFilter}
@@ -346,6 +369,7 @@ export default function LeadsPage() {
                   <tr key={lead.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <DomainBadge domain={lead.domain} />
                         <span>{lead.fullName}</span>
                         {lead.duplicateCount > 0 && (
                           <span
@@ -639,6 +663,22 @@ export default function LeadsPage() {
       >
         <form onSubmit={handleCreateLead} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label htmlFor="nl-domain" className="block text-xs font-semibold text-slate-700 mb-1">
+                Website Attribution *
+              </label>
+              <select
+                id="nl-domain"
+                value={newLead.domain}
+                onChange={(e) =>
+                  setNewLead({ ...newLead, domain: e.target.value === "com" ? "com" : "in" })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+              >
+                <option value="in">loansettlementexpert.in (.IN)</option>
+                <option value="com">loansettlementexpert.com (.COM)</option>
+              </select>
+            </div>
             <div>
               <label htmlFor="nl-name" className="block text-xs font-semibold text-slate-700 mb-1">
                 Full Name *

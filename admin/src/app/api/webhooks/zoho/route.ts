@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { createOrMergeLead, mutateDatabase } from "@shared/db/store";
+import { createOrMergeLead, mutateDatabase, parseAdminDomain } from "@shared/db/store";
+import type { SiteDomain } from "@shared/types/domain";
 import { getZohoWebhookSecret } from "@/lib/secrets";
 
 function safeEqual(a: string, b: string): boolean {
@@ -29,7 +30,9 @@ export async function POST(request: Request) {
   }
 
   try {
+    const { searchParams } = new URL(request.url);
     const body = (await request.json()) as {
+      domain?: SiteDomain;
       fullName?: string;
       name?: string;
       phone?: string;
@@ -41,6 +44,7 @@ export async function POST(request: Request) {
       message?: string;
     };
 
+    const domain = parseAdminDomain(body.domain || searchParams.get("domain"));
     const fullName = (body.fullName || body.name || "").trim();
     const phone = (body.phone || body.mobile || "").trim();
     if (!fullName || !phone) {
@@ -51,6 +55,7 @@ export async function POST(request: Request) {
     }
 
     const { lead, isDuplicate } = await createOrMergeLead({
+      domain,
       fullName,
       phone,
       email: body.email,
@@ -60,7 +65,8 @@ export async function POST(request: Request) {
       message: body.message,
       source: "ZOHO_FORM",
       actorId: "zoho-webhook",
-      actorEmail: "zoho@loansettlementexpert.in",
+      actorEmail:
+        domain === "com" ? "zoho@loansettlementexpert.com" : "zoho@loansettlementexpert.in",
       actorRole: "WEBHOOK",
     });
 
@@ -77,12 +83,12 @@ export async function POST(request: Request) {
         duplicatesLogged: isDuplicate ? 1 : 0,
         status: "SUCCESS",
         message: isDuplicate
-          ? `Merged duplicate Zoho lead for ${lead.fullName} without altering active assignment.`
-          : `Ingested new Zoho lead ${lead.fullName}.`,
+          ? `[${domain.toUpperCase()}] Merged duplicate Zoho lead for ${lead.fullName} without altering active assignment.`
+          : `[${domain.toUpperCase()}] Ingested new Zoho lead ${lead.fullName}.`,
       });
     });
 
-    return NextResponse.json({ success: true, leadId: lead.id, isDuplicate });
+    return NextResponse.json({ success: true, domain, leadId: lead.id, isDuplicate });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to process Zoho webhook.";
     return NextResponse.json({ error: message }, { status: 500 });

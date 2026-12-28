@@ -1,19 +1,26 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { appendAuditLog, mutateDatabase } from "@shared/db/store";
-import type { BlogPost } from "@shared/types/domain";
+import { appendAuditLog, getOrInitCmsForDomain, mutateDatabase } from "@shared/db/store";
+import type { BlogPost, SiteDomain } from "@shared/types/domain";
 import { requireApiAuth } from "@/lib/auth";
+import { resolveAdminApiDomain } from "@/lib/cmsDomain";
 
 export async function POST(request: Request) {
   const auth = await requireApiAuth(request, "blog:write");
   if (!auth.ok) return auth.response;
 
   const body = (await request.json()) as {
+    domain?: SiteDomain;
     topic?: string;
     targetKeyword?: string;
     tone?: string;
     saveAsDraft?: boolean;
   };
+
+  const domainRes = resolveAdminApiDomain(request, body.domain);
+  if (!domainRes.ok) return domainRes.response;
+  const domain = domainRes.domain;
+  const brandHost = domain === "com" ? "loansettlementexpert.com" : "loansettlementexpert.in";
 
   const topic = (body.topic || "").trim();
   const targetKeyword = (body.targetKeyword || topic).trim();
@@ -46,7 +53,7 @@ export async function POST(request: Request) {
             },
             {
               role: "user",
-              content: `Write an educational legal article on "${topic}" targeting keyword "${targetKeyword}" in a ${body.tone || "reassuring legal-advisory"} tone.`,
+              content: `Write an educational legal article for ${brandHost} on "${topic}" targeting keyword "${targetKeyword}" in a ${body.tone || "reassuring legal-advisory"} tone.`,
             },
           ],
           response_format: { type: "json_object" },
@@ -104,7 +111,8 @@ export async function POST(request: Request) {
   let savedDraft: BlogPost | null = null;
   if (body.saveAsDraft !== false) {
     savedDraft = await mutateDatabase((db) => {
-      const uniqueSlug = db.cms.blogs.some((b) => b.slug === slug)
+      const targetCms = getOrInitCmsForDomain(db, domain);
+      const uniqueSlug = targetCms.blogs.some((b) => b.slug === slug)
         ? `${slug}-${Date.now().toString().slice(-4)}`
         : slug;
 
@@ -128,15 +136,15 @@ export async function POST(request: Request) {
         updatedAt: new Date().toISOString(),
       };
 
-      db.cms.blogs.unshift(draft);
+      targetCms.blogs.unshift(draft);
       appendAuditLog(db, {
         actorId: auth.user.id,
         actorEmail: auth.user.email,
         actorRole: auth.user.role,
         action: "AI_BLOG_DRAFT_GENERATED",
-        resource: "blog",
+        resource: `blog.${domain}`,
         resourceId: draft.slug,
-        details: `Generated AI draft "${draft.title}" via ${providerUsed}.`,
+        details: `[${domain.toUpperCase()}] Generated AI draft "${draft.title}" via ${providerUsed}.`,
         status: "SUCCESS",
       });
       return draft;
@@ -144,6 +152,7 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
+    domain,
     providerUsed,
     openAiConfigured: Boolean(openAiKey),
     draft: savedDraft,

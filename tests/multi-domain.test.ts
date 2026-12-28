@@ -11,7 +11,14 @@ import {
 } from "../src/config/domains";
 import { IN_CONTENT_BUNDLE } from "../src/config/content/in";
 import { COM_CONTENT_BUNDLE } from "../src/config/content/com";
-import { createOrMergeLead, readDatabase } from "../shared/db/store";
+import {
+  createOrMergeLead,
+  getCmsForDomain,
+  getOrInitCmsForDomain,
+  mutateDatabase,
+  parseStrictSiteDomain,
+  readDatabase,
+} from "../shared/db/store";
 
 test("hostname normalization strips ports, trailing dots, and casing safely", () => {
   assert.equal(normalizeHostname("LoanSettlementExpert.IN:3005."), "loansettlementexpert.in");
@@ -117,14 +124,13 @@ test("content, SEO, and llms bundles are strictly isolated between .in and .com"
     );
   }
 
-  // Image assets (logo, hero slides, services) must be domain-isolated under /images/com/
-  assert.ok(COM_CONTENT_BUNDLE.cms.siteConfig.logoUrl?.startsWith("/images/com/"));
-  assert.notEqual(
+  // Brand logo matches .in per request, while hero slides and service images remain isolated under /images/com/
+  assert.equal(COM_CONTENT_BUNDLE.cms.siteConfig.logoUrl, "/images/lsa-logo.webp");
+  assert.equal(
     COM_CONTENT_BUNDLE.cms.siteConfig.logoUrl,
     IN_CONTENT_BUNDLE.cms.siteConfig.logoUrl
   );
   const inImages = new Set([
-    IN_CONTENT_BUNDLE.cms.siteConfig.logoUrl || "",
     ...IN_CONTENT_BUNDLE.cms.heroSlides.map((s) => s.image),
     ...IN_CONTENT_BUNDLE.cms.services.map((s) => s.image),
   ]);
@@ -185,6 +191,56 @@ test("lead capture & deduplication are isolated per domain in shared persistence
     const comLeads = db.leads.filter((l) => l.domain === "com" && l.phoneNormalized === "9810011223");
     assert.equal(inLeads.length, 1);
     assert.equal(comLeads.length, 1);
+  } finally {
+    if (prevDataDir === undefined) {
+      delete process.env.LSE_DATA_DIR;
+    } else {
+      process.env.LSE_DATA_DIR = prevDataDir;
+    }
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("shared CMS store isolates .in and .com content edits safely", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lse-domain-cms-"));
+  const prevDataDir = process.env.LSE_DATA_DIR;
+  process.env.LSE_DATA_DIR = tmpDir;
+
+  try {
+    assert.equal(parseStrictSiteDomain("in"), "in");
+    assert.equal(parseStrictSiteDomain("COM"), "com");
+    assert.equal(parseStrictSiteDomain("evil"), null);
+
+    // Initialize store and mutate .com CMS tagline + blog without altering .in
+    await mutateDatabase((db) => {
+      delete db.comCms;
+      const fallbackCom = getCmsForDomain(db, "com");
+      assert.equal(fallbackCom.siteConfig.email, "info@loansettlementexpert.com");
+
+      const comCms = getOrInitCmsForDomain(db, "com");
+      comCms.siteConfig.tagline = "Custom Updated COM Tagline";
+      comCms.blogs.unshift({
+        id: "blog-com-custom",
+        slug: "com-only-custom-update",
+        title: "COM Only Custom Update",
+        date: "December 28, 2026",
+        excerpt: "Test excerpt",
+        description: "Test desc",
+        contentHtml: "<p>Test</p>",
+        readTime: "3 min read",
+        status: "PUBLISHED",
+      });
+    });
+
+    const reloaded = await readDatabase();
+    const inCms = getCmsForDomain(reloaded, "in");
+    const comCms = getCmsForDomain(reloaded, "com");
+
+    assert.equal(comCms.siteConfig.tagline, "Custom Updated COM Tagline");
+    assert.notEqual(inCms.siteConfig.tagline, "Custom Updated COM Tagline");
+    assert.equal(inCms.siteConfig.email, "info@loansettlementexpert.in");
+    assert.equal(comCms.blogs.some((b) => b.slug === "com-only-custom-update"), true);
+    assert.equal(inCms.blogs.some((b) => b.slug === "com-only-custom-update"), false);
   } finally {
     if (prevDataDir === undefined) {
       delete process.env.LSE_DATA_DIR;

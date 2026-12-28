@@ -1,54 +1,18 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Save, Globe, Loader2, RefreshCw } from "lucide-react";
-import type { WebsiteCmsData } from "@shared/types/domain";
-import { useToast } from "@/components/ui/ToastProvider";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
+import { useDomainCms } from "@/lib/useDomainCms";
 
 type WebsiteTab = "branding" | "homepage" | "navigation" | "footer" | "calculator";
 
 export default function WebsiteCmsPage() {
-  const toast = useToast();
   const [tab, setTab] = useState<WebsiteTab>("branding");
-  const [cms, setCms] = useState<WebsiteCmsData | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { domain, cms, setCms, loading, saving, saveSection } = useDomainCms();
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const res = await fetch("/api/admin/cms");
-      const data = await res.json();
-      if (active && res.ok) setCms(data.cms);
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const saveSection = async (section: keyof WebsiteCmsData, data: unknown) => {
-    setSaving(true);
-    try {
-      const res = await fetch("/api/admin/cms", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ section, data }),
-      });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error || "Save failed");
-      setCms(out.cms);
-      toast.success(
-        out.revalidation?.revalidated
-          ? "Saved & public website cache revalidated!"
-          : "Saved to shared CMS store."
-      );
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (!cms) {
+  if (loading || !cms) {
     return (
       <div className="p-12 flex items-center justify-center gap-2 text-sm text-slate-500">
         <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
@@ -61,17 +25,27 @@ export default function WebsiteCmsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Website CMS & Live Cache Control
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+              Website CMS & Live Cache Control
+            </h1>
+            <DomainBadge domain={domain} />
+          </div>
           <p className="text-sm text-slate-500 mt-0.5">
-            Changes update shared persistence and trigger on-demand ISR revalidation on the public site.
+            Changes update shared persistence for{" "}
+            <span className="font-semibold text-slate-700">
+              loansettlementexpert.{domain}
+            </span>{" "}
+            and trigger domain-isolated ISR revalidation.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-          <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Last published: {new Date(cms.lastPublishedAt).toLocaleString()}</span>
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+            <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Last published: {new Date(cms.lastPublishedAt).toLocaleString()}</span>
+          </span>
+        </div>
       </div>
 
       {/* Tabs */}

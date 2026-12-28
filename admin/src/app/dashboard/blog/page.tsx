@@ -3,6 +3,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 import type { BlogPost, BlogWorkflowStatus } from "@shared/types/domain";
+import { useAdminDomain } from "@/components/providers/AdminDomainProvider";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import Modal from "@/components/ui/Modal";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -17,22 +20,25 @@ const WORKFLOW_STATUSES: BlogWorkflowStatus[] = [
 
 export default function BlogWorkflowPage() {
   const toast = useToast();
+  const { domain } = useAdminDomain();
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<BlogPost | null>(null);
   const [isNew, setIsNew] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/admin/blogs");
+    const res = await fetch(`/api/admin/blogs?domain=${domain}`);
     const data = await res.json();
     if (res.ok) setBlogs(data.blogs || []);
     setLoading(false);
-  }, []);
+  }, [domain]);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const res = await fetch("/api/admin/blogs");
+      setLoading(true);
+      setEditing(null);
+      const res = await fetch(`/api/admin/blogs?domain=${domain}`);
       const data = await res.json();
       if (active) {
         if (res.ok) setBlogs(data.blogs || []);
@@ -42,23 +48,23 @@ export default function BlogWorkflowPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [domain]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
     const method = isNew ? "POST" : "PATCH";
-    const res = await fetch("/api/admin/blogs", {
+    const res = await fetch(`/api/admin/blogs?domain=${domain}`, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(editing),
+      body: JSON.stringify({ ...editing, domain }),
     });
     const data = await res.json();
     if (res.ok) {
       toast.success(
         data.revalidation?.revalidated
-          ? "Blog saved & public blog cache revalidated!"
-          : "Blog saved."
+          ? `Blog saved for .${domain.toUpperCase()} & revalidated!`
+          : `Blog saved for .${domain.toUpperCase()}.`
       );
       setEditing(null);
       await load();
@@ -68,14 +74,14 @@ export default function BlogWorkflowPage() {
   };
 
   const handleTransition = async (blog: BlogPost, status: BlogWorkflowStatus) => {
-    const res = await fetch("/api/admin/blogs", {
+    const res = await fetch(`/api/admin/blogs?domain=${domain}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: blog.slug, status }),
+      body: JSON.stringify({ domain, slug: blog.slug, status }),
     });
     const data = await res.json();
     if (res.ok) {
-      toast.success(`Moved "${blog.title}" to ${status}.`);
+      toast.success(`Moved "${blog.title}" (.${domain.toUpperCase()}) to ${status}.`);
       await load();
     } else {
       toast.error(data.error || "Transition denied");
@@ -83,9 +89,12 @@ export default function BlogWorkflowPage() {
   };
 
   const handleDelete = async (slug: string) => {
-    const res = await fetch(`/api/admin/blogs?slug=${encodeURIComponent(slug)}`, {
-      method: "DELETE",
-    });
+    const res = await fetch(
+      `/api/admin/blogs?domain=${domain}&slug=${encodeURIComponent(slug)}`,
+      {
+        method: "DELETE",
+      }
+    );
     const data = await res.json();
     if (res.ok) {
       toast.success("Blog post deleted.");
@@ -99,38 +108,48 @@ export default function BlogWorkflowPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Blog CMS & Editorial Review Workflow
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+              Blog CMS & Editorial Review Workflow
+            </h1>
+            <DomainBadge domain={domain} />
+          </div>
           <p className="text-sm text-slate-500 mt-0.5">
-            Draft → Legal/SEO Review → Approved → Published with automatic public ISR revalidation.
+            Draft → Legal/SEO Review → Approved → Published for{" "}
+            <span className="font-semibold text-slate-700">
+              loansettlementexpert.{domain}
+            </span>
+            .
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setIsNew(true);
-            setEditing({
-              slug: "",
-              title: "",
-              date: new Date().toLocaleDateString("en-US", {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              }),
-              excerpt: "",
-              description: "",
-              contentHtml: "<h2>Introduction</h2><p>Write article body...</p>",
-              readTime: "5 min read",
-              status: "DRAFT",
-              targetKeyword: "",
-            });
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Article</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <button
+            type="button"
+            onClick={() => {
+              setIsNew(true);
+              setEditing({
+                slug: "",
+                title: "",
+                date: new Date().toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                }),
+                excerpt: "",
+                description: "",
+                contentHtml: "<h2>Introduction</h2><p>Write article body...</p>",
+                readTime: "5 min read",
+                status: "DRAFT",
+                targetKeyword: "",
+              });
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Article</span>
+          </button>
+        </div>
       </div>
 
       {loading ? (

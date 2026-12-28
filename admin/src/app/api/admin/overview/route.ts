@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readDatabase } from "@shared/db/store";
+import { getCmsForDomain, readDatabase } from "@shared/db/store";
 import { calculateSettlementEstimate } from "@shared/domain/settlement";
 import { requireApiAuth } from "@/lib/auth";
 
@@ -8,18 +8,25 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
 
   const db = await readDatabase();
+  const comCms = getCmsForDomain(db, "com");
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const totalLeads = db.leads.length;
+  const leadsIn = db.leads.filter((l) => (l.domain || "in") === "in").length;
+  const leadsCom = db.leads.filter((l) => l.domain === "com").length;
   const newLeadsToday = db.leads.filter((l) => l.createdAt.slice(0, 10) === todayIso).length;
   const onboardedClients = db.clients.length;
   const activeLegalCases = db.legalCases.filter(
     (c) => c.status !== "SETTLED" && c.status !== "DISPOSED"
   ).length;
   const harassmentCases = db.harassmentCases.filter((h) => h.status !== "RESOLVED").length;
-  const publishedBlogs = db.cms.blogs.filter(
+  const publishedBlogsIn = db.cms.blogs.filter(
     (b) => !b.status || b.status === "PUBLISHED"
   ).length;
+  const publishedBlogsCom = comCms.blogs.filter(
+    (b) => !b.status || b.status === "PUBLISHED"
+  ).length;
+  const publishedBlogs = publishedBlogsIn + publishedBlogsCom;
 
   const pipelineDebtValue = db.leads
     .filter((l) => l.status !== "LOST")
@@ -51,11 +58,15 @@ export async function GET(request: Request) {
   return NextResponse.json({
     kpis: {
       totalLeads,
+      leadsIn,
+      leadsCom,
       newLeadsToday,
       onboardedClients,
       activeLegalCases,
       harassmentCases,
       publishedBlogs,
+      publishedBlogsIn,
+      publishedBlogsCom,
       settlementPipelineValue: totalPipelineValue,
       estimatedSettlementRecovery: estimatedAggregateSettlement.settlementAmount,
       totalFeesCollected,

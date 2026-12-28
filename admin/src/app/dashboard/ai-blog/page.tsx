@@ -3,15 +3,20 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Sparkles, Loader2, ArrowRight } from "lucide-react";
+import { useAdminDomain } from "@/components/providers/AdminDomainProvider";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import { useToast } from "@/components/ui/ToastProvider";
 
 export default function AiBlogStudioPage() {
   const toast = useToast();
+  const { domain } = useAdminDomain();
   const [topic, setTopic] = useState("");
   const [targetKeyword, setTargetKeyword] = useState("");
   const [tone, setTone] = useState("authoritative RBI-compliant legal guide");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{
+    domain?: "in" | "com";
     providerUsed: string;
     openAiConfigured: boolean;
     generated: { title: string; description: string; contentHtml: string; slug: string };
@@ -24,12 +29,12 @@ export default function AiBlogStudioPage() {
       const res = await fetch("/api/admin/ai-blog", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, targetKeyword, tone, saveAsDraft: true }),
+        body: JSON.stringify({ domain, topic, targetKeyword, tone, saveAsDraft: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Generation failed");
       setResult(data);
-      toast.success("AI draft saved to Blog Workflow as DRAFT.");
+      toast.success(`AI draft saved to .${domain.toUpperCase()} Blog Workflow as DRAFT.`);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to generate draft");
     } finally {
@@ -39,13 +44,23 @@ export default function AiBlogStudioPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-          AI Content & SEO Brief Studio
-        </h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Generates RBI-compliant blog drafts & meta briefs (uses OPENAI_API_KEY when set, or structured editorial template).
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+              AI Content & SEO Brief Studio
+            </h1>
+            <DomainBadge domain={domain} />
+          </div>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Generates RBI-compliant blog drafts for{" "}
+            <span className="font-semibold text-slate-700">
+              loansettlementexpert.{domain}
+            </span>
+            .
+          </p>
+        </div>
+        <DomainSwitchBar />
       </div>
 
       <form

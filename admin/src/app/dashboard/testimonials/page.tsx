@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Plus, Trash2, Star, Loader2 } from "lucide-react";
 import type { Testimonial } from "@shared/types/domain";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import Modal from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
+import { useDomainCms } from "@/lib/useDomainCms";
 
 export default function TestimonialsCmsPage() {
-  const toast = useToast();
-  const [items, setItems] = useState<Testimonial[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { domain, cms, loading, saveSection } = useDomainCms();
+  const items = cms?.testimonials || [];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Testimonial>({
     name: "",
@@ -20,38 +21,11 @@ export default function TestimonialsCmsPage() {
     status: "PUBLISHED",
   });
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const res = await fetch("/api/admin/cms");
-      const data = await res.json();
-      if (active) {
-        if (res.ok) setItems(data.cms?.testimonials || []);
-        setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const persist = async (next: Testimonial[]) => {
-    const res = await fetch("/api/admin/cms", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        section: "testimonials",
-        data: next,
-        revalidationPaths: ["/testimonials", "/"],
-      }),
+    await saveSection("testimonials", next, {
+      revalidationPaths: ["/testimonials", "/"],
+      successMessage: `Testimonials updated for .${domain.toUpperCase()} & revalidated.`,
     });
-    const data = await res.json();
-    if (res.ok) {
-      setItems(data.cms.testimonials);
-      toast.success("Testimonials updated & revalidated.");
-    } else {
-      toast.error(data.error || "Update failed");
-    }
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -70,19 +44,25 @@ export default function TestimonialsCmsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Testimonials CMS</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Testimonials CMS</h1>
+            <DomainBadge domain={domain} />
+          </div>
           <p className="text-sm text-slate-500">Manage client reviews and homepage featured quotes.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Testimonial</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Testimonial</span>
+          </button>
+        </div>
       </div>
 
       {loading ? (

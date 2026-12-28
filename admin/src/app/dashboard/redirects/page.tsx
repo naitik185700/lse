@@ -1,39 +1,23 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Plus, Trash2, ArrowRightLeft } from "lucide-react";
 import type { RedirectRule } from "@shared/types/domain";
+import DomainBadge from "@/components/ui/DomainBadge";
+import DomainSwitchBar from "@/components/ui/DomainSwitchBar";
 import Modal from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
+import { useDomainCms } from "@/lib/useDomainCms";
 
 export default function RedirectsCmsPage() {
-  const toast = useToast();
-  const [redirects, setRedirects] = useState<RedirectRule[]>([]);
+  const { domain, cms, saveSection } = useDomainCms();
+  const redirects = cms?.redirects || [];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({ source: "/old-path", destination: "/services", permanent: true });
 
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const res = await fetch("/api/admin/cms");
-      const data = await res.json();
-      if (active && res.ok) setRedirects(data.cms?.redirects || []);
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const persist = async (next: RedirectRule[]) => {
-    const res = await fetch("/api/admin/cms", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section: "redirects", data: next }),
+    await saveSection("redirects", next, {
+      successMessage: `301/302 Redirects updated for .${domain.toUpperCase()} & synced to public proxy.`,
     });
-    if (res.ok) {
-      setRedirects(next);
-      toast.success("301/302 Redirects updated & synced to public proxy.");
-    }
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -57,15 +41,21 @@ export default function RedirectsCmsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">301 Redirect Manager</h1>
-          <p className="text-sm text-slate-500">Rules apply live on the public website via shared Next.js Proxy.</p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">301 Redirect Manager</h1>
+            <DomainBadge domain={domain} />
+          </div>
+          <p className="text-sm text-slate-500">Rules apply per-domain live on the public website via Next.js Proxy.</p>
         </div>
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-          <Plus className="w-4 h-4" />
-          <span>Add Redirect Rule</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DomainSwitchBar />
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+            <Plus className="w-4 h-4" />
+            <span>Add Redirect Rule</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">

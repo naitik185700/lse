@@ -79,7 +79,7 @@ async function run() {
   assert.equal(inHome.body.includes("info@loansettlementexpert.com"), false);
   assert.equal(inHome.body.includes("lse-com-logo.webp"), false);
 
-  // 3. .com Homepage & canonical + same Zoho URL + zero .in leakage
+  // 3. .com Homepage & canonical + same Zoho URL + shared brand logo + zero .in leakage
   const comHome = await requestPath(port, "/", { Host: "loansettlementexpert.com" });
   assert.equal(comHome.status, 200);
   assert.match(comHome.headers["cache-control"] || "", /must-revalidate|no-store/i);
@@ -87,9 +87,18 @@ async function run() {
   assert.ok(comHome.body.includes("info@loansettlementexpert.com"));
   assert.ok(comHome.body.includes("Clear the Burden of Overdue Debt Through Lawful Settlement"));
   assert.ok(comHome.body.includes("guardianlegalsgm1/form/ConsultOurExpertsNow"));
-  assert.ok(comHome.body.includes("lse-com-logo.webp"));
+  assert.ok(comHome.body.includes("lsa-logo.webp"));
   assert.ok(comHome.body.includes("hero-lawful-settlement.jpg"));
-  assert.equal(comHome.body.includes("lsa-logo.webp"), false, ".com HTML leaked .in logo");
+  assert.equal(
+    comHome.body.includes("/images/hero/") || comHome.body.includes("%2Fimages%2Fhero%2F"),
+    false,
+    ".com HTML leaked .in hero image"
+  );
+  assert.equal(
+    comHome.body.includes("/images/services/") || comHome.body.includes("%2Fimages%2Fservices%2F"),
+    false,
+    ".com HTML leaked .in service image"
+  );
   assert.equal(comHome.body.includes("loansettlementexpert.in"), false, ".com HTML leaked .in");
   assert.equal(comHome.body.includes("google4e9d7969e7568ee2"), false, ".com HTML leaked .in GSC token");
 
@@ -166,7 +175,6 @@ async function run() {
     const res = await requestPath(port, r, { Host: "loansettlementexpert.com" });
     assert.equal(res.status, 200, `.com route ${r} returned ${res.status}`);
     assert.equal(res.body.includes("loansettlementexpert.in"), false, `.com route ${r} leaked .in string`);
-    assert.equal(res.body.includes("lsa-logo.webp"), false, `.com route ${r} leaked .in logo`);
     assert.equal(
       res.body.includes("/images/hero/") || res.body.includes("%2Fimages%2Fhero%2F"),
       false,
@@ -177,7 +185,7 @@ async function run() {
       false,
       `.com route ${r} leaked .in service image`
     );
-    assert.ok(res.body.includes("lse-com-logo.webp"), `.com route ${r} missing .com logo`);
+    assert.ok(res.body.includes("lsa-logo.webp"), `.com route ${r} missing shared brand logo`);
   }
 
   // .in-only blog slug must return 404 on .com
