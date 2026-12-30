@@ -58,18 +58,18 @@ export default function LpSettlementCalculator() {
       className="py-14 sm:py-20 bg-[#F7F8FA] border-y border-slate-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#142B3B]/10 text-[#142B3B] text-xs font-semibold tracking-wide">
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#142B3B]/10 text-[#142B3B] text-xs font-semibold tracking-wide">
             <Calculator className="w-3.5 h-3.5 text-[#B69A6A]" aria-hidden="true" />
             <span>Interactive Settlement Benchmark Tool</span>
           </span>
           <h2
             id="estimator-heading"
-            className="mt-3 text-2xl sm:text-3xl font-bold text-[#142B3B] tracking-tight"
+            className="mt-3 text-xl sm:text-3xl font-bold text-[#142B3B] tracking-tight"
           >
             Illustrative Unsecured Debt Settlement Estimator
           </h2>
-          <p className="mt-2.5 text-sm sm:text-base text-[#687482] leading-relaxed">
+          <p className="mt-2 text-xs sm:text-base text-[#687482] leading-relaxed">
             Adjust your total unsecured outstanding debt and repayment stage to view a realistic, non-binding OTS benchmark range.
           </p>
         </div>
@@ -77,7 +77,7 @@ export default function LpSettlementCalculator() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12">
             {/* Left Controls */}
-            <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-7 border-b lg:border-b-0 lg:border-r border-slate-200">
+            <div className="lg:col-span-7 min-w-0 p-4 sm:p-8 lg:p-10 space-y-6 sm:space-y-7 border-b lg:border-b-0 lg:border-r border-slate-200">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label
@@ -152,7 +152,7 @@ export default function LpSettlementCalculator() {
             </div>
 
             {/* Right Results */}
-            <div className="lg:col-span-5 p-6 sm:p-8 lg:p-10 bg-[#0B1B28] text-white flex flex-col justify-between gap-6">
+            <div className="lg:col-span-5 min-w-0 p-4 sm:p-8 lg:p-10 bg-[#0B1B28] text-white flex flex-col justify-between gap-5 sm:gap-6">
               <div className="space-y-5">
                 <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[#B69A6A] font-semibold">
                   <span>Illustrative Breakdown</span>
