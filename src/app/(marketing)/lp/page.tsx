@@ -138,16 +138,8 @@ export default async function PaidMarketingLandingPage({
 
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <a
-              href={`tel:${officialPhoneRaw}`}
-              className="hidden sm:inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-[#142B3B] text-xs sm:text-sm font-semibold transition-colors"
-            >
-              <Phone className="w-4 h-4 text-[#B69A6A]" aria-hidden="true" />
-              <span>Call {officialPhone}</span>
-            </a>
-
-            <a
               href="#lead-form"
-              className="inline-flex min-h-[44px] items-center justify-center px-3.5 sm:px-5 py-2 rounded-md bg-[#142B3B] hover:bg-[#0B1B28] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
+              className="inline-flex min-h-[44px] items-center justify-center px-4 sm:px-5 py-2 rounded-md bg-[#142B3B] hover:bg-[#0B1B28] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
             >
               Free Case Review
             </a>
@@ -210,16 +202,6 @@ export default async function PaidMarketingLandingPage({
                       <span>{pill}</span>
                     </span>
                   ))}
-                </div>
-
-                <div className="pt-1 hidden sm:flex items-center gap-3">
-                  <a
-                    href={`tel:${officialPhoneRaw}`}
-                    className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-[#B69A6A] hover:bg-[#A38756] text-[#0B1B28] font-semibold text-sm px-5 py-3 shadow-sm transition-colors"
-                  >
-                    <Phone className="w-4 h-4" aria-hidden="true" />
-                    <span>Call Direct Helpline: {officialPhone}</span>
-                  </a>
                 </div>
               </div>
 
@@ -464,21 +446,14 @@ export default async function PaidMarketingLandingPage({
         </div>
       </footer>
 
-      {/* Mobile-Only Sticky Bottom Action Bar */}
+      {/* Mobile-Only Sticky Bottom Action Bar (Free Review Only) */}
       <nav
-        aria-label="Quick Contact Actions"
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 flex items-center gap-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+        aria-label="Quick Review Action"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 flex items-center shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
       >
         <a
-          href={`tel:${officialPhoneRaw}`}
-          className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white text-[#142B3B] text-sm font-semibold"
-        >
-          <Phone className="w-4 h-4 text-[#B69A6A]" aria-hidden="true" />
-          <span>Call Now</span>
-        </a>
-        <a
           href="#lead-form"
-          className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-md bg-[#142B3B] text-white text-sm font-semibold shadow-sm"
+          className="w-full min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-md bg-[#142B3B] hover:bg-[#0B1B28] text-white text-sm font-semibold shadow-sm"
         >
           <span>Free Review</span>
         </a>
