@@ -1,0 +1,129 @@
+/* Range slider and accessible disclosure styling matching loansettlementexpert.in (#0B1B28, #142B3B, #B69A6A) */
+
+.lp-range-wrap {
+  position: relative;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+
+.lp-range {
+  --lp-track-height: 8px;
+  --lp-thumb-size: 26px;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: var(--lp-track-height);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+
+.lp-range::-webkit-slider-runnable-track {
+  height: var(--lp-track-height);
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #B69A6A 0%,
+    #B69A6A var(--lp-range-pct, 13.2%),
+    #E2E7EC var(--lp-range-pct, 13.2%),
+    #E2E7EC 100%
+  );
+  border: 1px solid #cbd5e1;
+}
+
+.lp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--lp-thumb-size);
+  height: var(--lp-thumb-size);
+  border-radius: 999px;
+  background: #142B3B;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(11, 27, 40, 0.3);
+  margin-top: calc((var(--lp-track-height) - var(--lp-thumb-size)) / 2 - 1px);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.lp-range:hover::-webkit-slider-thumb {
+  background: #0B1B28;
+  transform: scale(1.06);
+}
+
+.lp-range::-moz-range-track {
+  height: var(--lp-track-height);
+  border-radius: 999px;
+  background: #E2E7EC;
+  border: 1px solid #cbd5e1;
+}
+
+.lp-range::-moz-range-progress {
+  height: var(--lp-track-height);
+  border-radius: 999px;
+  background: #B69A6A;
+}
+
+.lp-range::-moz-range-thumb {
+  width: var(--lp-thumb-size);
+  height: var(--lp-thumb-size);
+  border-radius: 999px;
+  background: #142B3B;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(11, 27, 40, 0.3);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.lp-range:focus-visible {
+  outline: 3px solid #B69A6A;
+  outline-offset: 6px;
+}
+
+/* Native <details> / <summary> accordion progressive enhancement */
+.lp-faq-details summary {
+  list-style: none;
+}
+
+.lp-faq-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.lp-faq-details summary::marker {
+  content: "";
+}
+
+.lp-faq-chevron {
+  transition: transform 0.2s ease;
+}
+
+.lp-faq-details[open] .lp-faq-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-faq-details {
+    interpolate-size: allow-keywords;
+  }
+
+  .lp-faq-details::details-content {
+    opacity: 0;
+    block-size: 0;
+    overflow-y: clip;
+    transition: content-visibility 0.24s allow-discrete,
+      opacity 0.22s ease,
+      block-size 0.24s ease;
+  }
+
+  .lp-faq-details[open]::details-content {
+    opacity: 1;
+    block-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-faq-chevron,
+  .lp-range::-webkit-slider-thumb,
+  .lp-range::-moz-range-thumb {
+    transition: none;
+  }
+}

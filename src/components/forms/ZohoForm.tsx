@@ -5,19 +5,27 @@ import { Loader2, ShieldCheck, Lock } from "lucide-react";
 import { SITE_CONFIG } from "@/data/siteData";
 
 interface ZohoFormProps {
+  id?: string;
+  kicker?: string;
   title?: string;
   subtitle?: string;
+  noticeBanner?: string;
   className?: string;
   showHeader?: boolean;
   zohoFormUrl?: string;
+  extraQueryParams?: Record<string, string>;
 }
 
 export default function ZohoForm({
+  id,
+  kicker = "Official Legal Consultation",
   title = "Consult Our Experts Now",
   subtitle = "Fill out the form below and our legal debt advisors will contact you shortly to review your case.",
+  noticeBanner,
   className = "",
   showHeader = true,
   zohoFormUrl,
+  extraQueryParams,
 }: ZohoFormProps) {
   const [loading, setLoading] = useState(true);
   const [iframeHeight, setIframeHeight] = useState<number>(1500);
@@ -67,14 +75,30 @@ export default function ZohoForm({
     };
   }, []);
 
-  // Ensure zf_rszfm=1 is appended to enable Zoho's native responsive height messages
+  // Ensure zf_rszfm=1 and any campaign UTM parameters are appended safely
   const rawZohoUrl = zohoFormUrl || SITE_CONFIG.zohoFormUrl;
-  const zohoUrl = rawZohoUrl.includes("?")
-    ? `${rawZohoUrl}&zf_rszfm=1`
-    : `${rawZohoUrl}?zf_rszfm=1`;
+  const zohoUrl = React.useMemo(() => {
+    try {
+      const url = new URL(rawZohoUrl);
+      url.searchParams.set("zf_rszfm", "1");
+      if (extraQueryParams) {
+        for (const [key, value] of Object.entries(extraQueryParams)) {
+          if (value && value.trim()) {
+            url.searchParams.set(key, value.trim());
+          }
+        }
+      }
+      return url.toString();
+    } catch {
+      return rawZohoUrl.includes("?")
+        ? `${rawZohoUrl}&zf_rszfm=1`
+        : `${rawZohoUrl}?zf_rszfm=1`;
+    }
+  }, [rawZohoUrl, extraQueryParams]);
 
   return (
     <div
+      id={id}
       className={`bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col w-full ${className}`}
     >
       {/* Optional Top Header */}
@@ -82,15 +106,20 @@ export default function ZohoForm({
         <div className="p-5 sm:p-6 border-b border-slate-100 bg-slate-50/70">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#B69A6A] mb-1">
             <ShieldCheck className="w-4 h-4" />
-            <span>Official Legal Consultation</span>
+            <span>{kicker}</span>
           </div>
-          <h3 className="text-xl sm:text-2xl font-bold text-[#142B3B]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#142B3B]">
             {title}
-          </h3>
+          </h2>
           {subtitle && (
             <p className="mt-1 text-xs sm:text-sm text-[#687482] leading-relaxed">
               {subtitle}
             </p>
+          )}
+          {noticeBanner && (
+            <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-medium text-amber-950 leading-snug">
+              {noticeBanner}
+            </div>
           )}
         </div>
       )}
@@ -129,7 +158,7 @@ export default function ZohoForm({
       {/* Footer Security Badge */}
       <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-[#687482]">
         <span className="flex items-center gap-1.5 font-medium text-[#263443]">
-          <Lock className="w-3.5 h-3.5 text-emerald-600" />
+          <Lock className="w-3.5 h-3.5 text-[#B69A6A]" />
           100% Confidential • Direct Zoho Portal
         </span>
         <span className="text-slate-400 font-medium">SSL Encrypted</span>

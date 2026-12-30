@@ -231,7 +231,40 @@ async function run() {
   );
   assert.equal(comContactValidation.status, 400);
 
-  console.log("ALL MULTI-DOMAIN PRODUCTION SSR & ISOLATION CHECKS PASSED (24+ assertions)!");
+  // 9. Paid Marketing LP (/lp), Thank-You (/thank-you), and /api/leads SEO + guardrails
+  assert.equal(inSitemap.body.includes("/lp"), false, ".in sitemap must exclude /lp");
+  assert.equal(inSitemap.body.includes("/thank-you"), false, ".in sitemap must exclude /thank-you");
+  assert.equal(comSitemap.body.includes("/lp"), false, ".com sitemap must exclude /lp");
+  assert.equal(comSitemap.body.includes("/thank-you"), false, ".com sitemap must exclude /thank-you");
+
+  const inLp = await requestPath(port, "/lp", { Host: "loansettlementexpert.in" });
+  assert.equal(inLp.status, 200);
+  assert.match(inLp.headers["x-robots-tag"] || "", /noindex,\s*nofollow/i);
+  assert.match(inLp.body, /name="robots"\s+content="noindex,\s*nofollow/i);
+  assert.ok(inLp.body.includes('rel="canonical" href="https://loansettlementexpert.in/contact"'));
+  assert.ok(inLp.body.includes("We do not provide loans"));
+  assert.ok(inLp.body.includes("Direct Lender Payment Rule"));
+  assert.ok(inLp.body.includes("Illustrative estimate only"));
+  assert.ok(inLp.body.includes("+91-92203 60824"));
+  assert.equal(inLp.body.includes("info@loansettlementexpert.com"), false);
+
+  const inThankYou = await requestPath(port, "/thank-you", { Host: "loansettlementexpert.in" });
+  assert.equal(inThankYou.status, 200);
+  assert.match(inThankYou.headers["x-robots-tag"] || "", /noindex,\s*nofollow/i);
+  assert.ok(inThankYou.body.includes("Direct Lender Payment Rule"));
+
+  const badLeadsHost = await postJson(port, "/api/leads", { fullName: "" }, { Host: "unknown.example" });
+  assert.equal(badLeadsHost.status, 421);
+
+  const badLeadsPayload = await postJson(
+    port,
+    "/api/leads",
+    { fullName: "Test User", phone: "123" },
+    { Host: "loansettlementexpert.in" }
+  );
+  assert.equal(badLeadsPayload.status, 400);
+
+  console.log("ALL MULTI-DOMAIN PRODUCTION SSR & ISOLATION CHECKS PASSED (30+ assertions)!");
 }
 
 run().catch((err) => {

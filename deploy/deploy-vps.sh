@@ -15,6 +15,7 @@ REPO_URL="https://github.com/naitik185700/lse.git"
 echo "==================================================================="
 echo "  LOAN SETTLE EXPERTS — VPS PRODUCTION DEPLOYMENT"
 echo "  Public .in/.com: loansettlementexpert.in + .com (3005)"
+echo "  Marketing LP:    web.loansettlementexpert.in (3005 -> /lp)"
 echo "  Admin Portal:    admin.loansettlementexpert.in (3006)"
 echo "==================================================================="
 
@@ -263,6 +264,59 @@ else
     echo "  certbot --nginx -d admin.loansettlementexpert.in && cp -f ${APP_DIR}/deploy/nginx-admin-loansettlementexpert.conf ${ADMIN_CONF} && nginx -t && systemctl reload nginx"
 fi
 
+# --- Paid Marketing Landing Page Subdomain Nginx (web.loansettlementexpert.in) ---
+LP_CONF="/etc/nginx/sites-available/web-loansettlementexpert.conf"
+LP_ENABLED="/etc/nginx/sites-enabled/web-loansettlementexpert.conf"
+
+if [ ! -f "/etc/letsencrypt/live/web.loansettlementexpert.in/fullchain.pem" ]; then
+    cat > "$LP_CONF" << 'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name web.loansettlementexpert.in;
+
+    client_max_body_size 10M;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+
+    location = / {
+        proxy_pass http://127.0.0.1:3005/lp$is_args$args;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host loansettlementexpert.in;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3005;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host loansettlementexpert.in;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+EOF
+    ln -sf "$LP_CONF" "$LP_ENABLED"
+    nginx -t && systemctl reload nginx
+    certbot --nginx -d web.loansettlementexpert.in --non-interactive --agree-tos --register-unsafely-without-email || true
+fi
+
+if [ -f "/etc/letsencrypt/live/web.loansettlementexpert.in/fullchain.pem" ]; then
+    cp -f "${APP_DIR}/deploy/nginx-lp-loansettlementexpert.conf" "$LP_CONF"
+    ln -sf "$LP_CONF" "$LP_ENABLED"
+    echo "✓ SSL enabled for web.loansettlementexpert.in."
+else
+    echo "Notice: Ensure A record for web.loansettlementexpert.in points to this VPS, then run:"
+    echo "  certbot --nginx -d web.loansettlementexpert.in && cp -f ${APP_DIR}/deploy/nginx-lp-loansettlementexpert.conf ${LP_CONF} && nginx -t && systemctl reload nginx"
+fi
+
 nginx -t && systemctl reload nginx
 
 echo -e "\n==================================================================="
@@ -270,6 +324,7 @@ echo "✓ DEPLOYMENT COMPLETED!"
 echo "==================================================================="
 echo "Public .in:  https://loansettlementexpert.in (Port 3005)"
 echo "Public .com: https://loansettlementexpert.com (Port 3005)"
+echo "Marketing LP: https://web.loansettlementexpert.in (Port 3005 -> /lp)"
 echo "Admin Panel: https://admin.loansettlementexpert.in (Port 3006)"
 echo "Backups:     ${BACKUP_DIR}"
 if [ "$CREATED_SECRETS" = true ] && [ -n "$GENERATED_ADMIN_PASS" ]; then

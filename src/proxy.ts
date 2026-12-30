@@ -85,6 +85,17 @@ export async function proxy(request: NextRequest) {
   });
   response.headers.set("Vary", "Host");
 
+  // Strict search-engine exclusion & private caching for paid-ad landing and confirmation routes
+  if (
+    pathname === "/lp" ||
+    pathname.startsWith("/lp/") ||
+    pathname === "/thank-you" ||
+    pathname.startsWith("/thank-you/")
+  ) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  }
+
   // Convenience domain switch persistence in local dev only
   const explicitDevQuery = isDev ? parseSiteDomainValue(devQueryOverride) : null;
   if (isDev && resolution.isLoopback && explicitDevQuery) {

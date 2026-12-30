@@ -184,7 +184,10 @@ export function normalizeIndianPhone(phone: string): string {
 export function parseNumericAmount(val: string | number | undefined): number {
   if (typeof val === "number") return Number.isFinite(val) ? val : 0;
   if (!val) return 0;
-  const digits = String(val).replace(/[^\d.]/g, "");
+  // For range strings like "₹5,00,000 – ₹10,00,000", parse only the leading amount
+  // so two numbers are never concatenated into an inflated multi-trillion figure.
+  const firstSegment = String(val).split(/[-–—]/)[0] || "";
+  const digits = firstSegment.replace(/[^\d.]/g, "");
   const num = Number(digits);
   return Number.isFinite(num) ? num : 0;
 }
