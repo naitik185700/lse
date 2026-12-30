@@ -14,6 +14,7 @@ export interface DomainSeoMeta {
   defaultDescription: string;
   ogTitle: string;
   ogDescription: string;
+  ogImage?: string;
   twitterTitle: string;
   twitterDescription: string;
   keywords: string[];

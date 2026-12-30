@@ -126,12 +126,21 @@ async function run() {
   const inSitemap = await requestPath(port, "/sitemap.xml", { Host: "loansettlementexpert.in" });
   assert.equal(inSitemap.status, 200);
   assert.ok(inSitemap.body.includes("https://loansettlementexpert.in/services/personal-loan-settlement"));
+  assert.ok(inSitemap.body.includes("https://loansettlementexpert.in/testimonials"));
   assert.equal(inSitemap.body.includes("loansettlementexpert.com"), false);
 
   const comSitemap = await requestPath(port, "/sitemap.xml", { Host: "loansettlementexpert.com" });
   assert.equal(comSitemap.status, 200);
   assert.ok(comSitemap.body.includes("https://loansettlementexpert.com/services/personal-loan-settlement"));
+  assert.ok(comSitemap.body.includes("https://loansettlementexpert.com/services/business-loan-settlement"));
+  assert.ok(comSitemap.body.includes("https://loansettlementexpert.com/services/loan-against-property-settlement"));
   assert.ok(comSitemap.body.includes("understanding-one-time-loan-settlement-rbi-framework"));
+  assert.ok(comSitemap.body.includes("rbi-compromise-settlement-circular-borrower-guide"));
+  assert.equal(
+    comSitemap.body.includes("https://loansettlementexpert.com/testimonials"),
+    false,
+    ".com sitemap must omit /testimonials while testimonials are empty"
+  );
   assert.equal(comSitemap.body.includes("loansettlementexpert.in"), false);
 
   const inRobots = await requestPath(port, "/robots.txt", { Host: "loansettlementexpert.in" });
@@ -157,14 +166,17 @@ async function run() {
   const comGsc = await requestPath(port, "/google4e9d7969e7568ee2.html", { Host: "loansettlementexpert.com" });
   assert.equal(comGsc.status, 404, ".com must not serve .in Google Search Console verification file");
 
-  // 7. Inner pages on .com + blog slug isolation
+  // 7. Inner pages on .com + blog slug isolation + clean schema & redirect checks
   const innerRoutes = [
     "/services",
     "/services/personal-loan-settlement",
+    "/services/business-loan-settlement",
+    "/services/loan-against-property-settlement",
     "/testimonials",
     "/faq",
     "/blog",
     "/blog/understanding-one-time-loan-settlement-rbi-framework",
+    "/blog/rbi-compromise-settlement-circular-borrower-guide",
     "/join-our-team",
     "/contact",
     "/terms-and-conditions",
@@ -186,7 +198,20 @@ async function run() {
       `.com route ${r} leaked .in service image`
     );
     assert.ok(res.body.includes("lsa-logo.webp"), `.com route ${r} missing shared brand logo`);
+    if (r === "/testimonials") {
+      assert.match(res.body, /name="robots"\s+content="noindex/i);
+    }
+    if (r.startsWith("/services/") || r.startsWith("/blog/")) {
+      assert.ok(res.body.includes("BreadcrumbList"), `.com route ${r} missing BreadcrumbList JSON-LD`);
+    }
   }
+
+  // .com legacy typo URL redirects cleanly to normalized slug
+  const comRedirect = await requestPath(port, "/services/loan-againest-property-settlement", {
+    Host: "loansettlementexpert.com",
+  });
+  assert.ok(comRedirect.status === 301 || comRedirect.status === 308);
+  assert.match(comRedirect.headers.location || "", /\/services\/loan-against-property-settlement$/);
 
   // .in-only blog slug must return 404 on .com
   const inOnlyBlogOnCom = await requestPath(port, "/blog/is-loan-settlement-legal-india", {

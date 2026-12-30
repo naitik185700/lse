@@ -6,9 +6,18 @@ import { getSiteConfig } from "@/lib/get-site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { cms, pageCopy } = await getSiteConfig();
+  const hasPublishedTestimonials = cms.testimonials.some((t) => t.status !== "DRAFT");
   return {
     title: pageCopy.testimonialsPage.metaTitle,
     description: pageCopy.testimonialsPage.metaDescription,
+    ...(!hasPublishedTestimonials
+      ? {
+          robots: {
+            index: false,
+            follow: true,
+          },
+        }
+      : {}),
     alternates: {
       canonical: `${cms.siteConfig.url}/testimonials`,
     },

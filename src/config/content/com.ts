@@ -19,19 +19,21 @@ export const COM_CONTENT_BUNDLE: DomainSiteBundle = {
     ogTitle: `${COM_NAME} | Resolve Unsecured Debt Legally`,
     ogDescription:
       "Confidential borrower evaluation, OTS negotiation planning, and harassment escalation guidance across India.",
+    ogImage: "/images/com/hero/hero-lawful-settlement.jpg",
     twitterTitle: `${COM_NAME} | Debt Resolution Advisory`,
     twitterDescription:
       "Practical loan and credit card compromise settlement planning backed by clear bank documentation.",
     keywords: [
-      "loansettlementexpert.com",
-      "Loan Settlement Advisory",
-      "One Time Settlement India",
-      "Credit Card Compromise Settlement",
+      "Loan Settlement India",
+      "One Time Settlement OTS",
+      "Credit Card Debt Settlement",
       "Personal Loan Debt Resolution",
-      "RBI Fair Practices Guidance",
-      "Anti Harassment Support",
+      "RBI Fair Practices Recovery Guidelines",
+      "Stop Recovery Harassment Legally",
+      "Loan Settlement Expert",
     ],
     locale: "en_IN",
+    googleSiteVerification: process.env.COM_GOOGLE_SITE_VERIFICATION?.trim() || undefined,
     jsonLdDescription:
       "Independent financial consultancy providing structured loan settlement planning, One-Time Settlement documentation verification, and borrower rights guidance across India.",
     jsonLdKnowsAbout: [
@@ -45,8 +47,8 @@ export const COM_CONTENT_BUNDLE: DomainSiteBundle = {
     jsonLdRegion: "India",
     jsonLdCountry: "IN",
     authorUrlName: `${COM_NAME} Editorial & Compliance Desk`,
-    publishedIso: "2026-12-28T09:00:00+05:30",
-    modifiedDisplay: "Monday, December 28, 2026",
+    publishedIso: "2026-12-30T14:00:00+05:30",
+    modifiedDisplay: "Wednesday, December 30, 2026",
   },
   socialLinks: {},
   heroCopy: {
@@ -443,10 +445,10 @@ ${COM_URL} supports distressed borrowers experiencing verified financial hardshi
 - [Loan Settlement Services](${COM_URL}/services/loan-settlement-services)
 - [Personal Loan Settlement](${COM_URL}/services/personal-loan-settlement)
 - [Credit Card Debt Settlement](${COM_URL}/services/credit-card-debt-settlement)
-- [Business Loan Settlement](${COM_URL}/services/Business-loan-settlement)
+- [Business Loan Settlement](${COM_URL}/services/business-loan-settlement)
 - [Application Based Loan Settlement](${COM_URL}/services/application-based-loan-settlement)
 - [Home Loan Settlement](${COM_URL}/services/home-loan-settlement)
-- [Loan Against Property Settlement](${COM_URL}/services/loan-againest-property-settlement)
+- [Loan Against Property Settlement](${COM_URL}/services/loan-against-property-settlement)
 - [Vehicle Loan Settlement](${COM_URL}/services/vehicle-loan-settlement)
 - [Education Loan Settlement](${COM_URL}/services/education-loan-settlement)
 - [Credit Rebuilding](${COM_URL}/services/credit-rebuilding)

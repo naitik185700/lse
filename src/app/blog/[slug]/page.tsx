@@ -16,13 +16,14 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { cms } = await getSiteConfig();
+  const { cms, seo } = await getSiteConfig();
   const post = cms.blogs.find(
     (p) => p.slug === slug && (!p.status || p.status === "PUBLISHED")
   );
   if (!post) return { title: "Article Not Found" };
 
   const canonical = `${cms.siteConfig.url}/blog/${post.slug}`;
+  const ogImage = seo.ogImage || cms.siteConfig.logoUrl || "/images/lsa-logo.webp";
   return {
     title: `${post.title} | ${cms.siteConfig.name}`,
     description: post.description || post.excerpt,
@@ -35,14 +36,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "article",
       url: canonical,
       publishedTime: post.date,
+      modifiedTime: post.updatedAt || post.date,
       authors: [post.authorName || cms.siteConfig.name],
+      images: [ogImage],
     },
   };
 }
 
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
-  const { cms, pageCopy } = await getSiteConfig();
+  const { cms, seo, pageCopy } = await getSiteConfig();
   const publishedPosts = cms.blogs.filter((p) => !p.status || p.status === "PUBLISHED");
   const post = publishedPosts.find((p) => p.slug === slug);
 
@@ -51,13 +54,17 @@ export default async function BlogPostPage({ params }: PageProps) {
   }
 
   const otherPosts = publishedPosts.filter((p) => p.slug !== post.slug).slice(0, 4);
+  const articleUrl = `${cms.siteConfig.url}/blog/${post.slug}`;
+  const heroOrOgImage = `${cms.siteConfig.url}${seo.ogImage || cms.siteConfig.logoUrl || "/images/lsa-logo.webp"}`;
 
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: post.title,
     description: post.description || post.excerpt,
+    image: heroOrOgImage,
     datePublished: post.date,
+    dateModified: post.updatedAt || post.date,
     author: {
       "@type": "Organization",
       name: cms.siteConfig.name,
@@ -73,8 +80,18 @@ export default async function BlogPostPage({ params }: PageProps) {
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `${cms.siteConfig.url}/blog/${post.slug}`,
+      "@id": articleUrl,
     },
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: cms.siteConfig.url },
+      { "@type": "ListItem", position: 2, name: "Blog", item: `${cms.siteConfig.url}/blog` },
+      { "@type": "ListItem", position: 3, name: post.title, item: articleUrl },
+    ],
   };
 
   return (
@@ -82,6 +99,10 @@ export default async function BlogPostPage({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
       <div className="bg-slate-100 border-b border-slate-200 py-3 text-xs text-[#687482]">

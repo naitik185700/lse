@@ -67,10 +67,10 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: cfg.name,
       images: [
         {
-          url: cfg.logoUrl || "/images/lsa-logo.webp",
+          url: seo.ogImage || cfg.logoUrl || "/images/lsa-logo.webp",
           width: 1200,
           height: 630,
-          alt: `${cfg.name} Logo`,
+          alt: `${cfg.name}`,
         },
       ],
     },
@@ -78,7 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: seo.twitterTitle,
       description: seo.twitterDescription,
-      images: [cfg.logoUrl || "/images/lsa-logo.webp"],
+      images: [seo.ogImage || cfg.logoUrl || "/images/lsa-logo.webp"],
     },
     icons: {
       icon: cfg.logoUrl || "/images/lsa-logo.webp",

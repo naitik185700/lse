@@ -72,8 +72,43 @@ export default async function ServiceDetailPage({ params }: PageProps) {
     .filter((s) => s.active !== false && s.slug !== service.slug)
     .slice(0, 5);
 
+  const serviceUrl = `${cms.siteConfig.url}/services/${service.slug}`;
+  const serviceSchema = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: service.title,
+    description: service.metaDescription || service.sections?.[0]?.paragraphs?.[0],
+    serviceType: service.title,
+    areaServed: "IN",
+    url: serviceUrl,
+    image: `${cms.siteConfig.url}${service.image}`,
+    provider: {
+      "@type": "FinancialService",
+      name: cms.siteConfig.name,
+      url: cms.siteConfig.url,
+    },
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: cms.siteConfig.url },
+      { "@type": "ListItem", position: 2, name: "Services", item: `${cms.siteConfig.url}/services` },
+      { "@type": "ListItem", position: 3, name: service.title, item: serviceUrl },
+    ],
+  };
+
   return (
     <div className="bg-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <div className="bg-slate-100 border-b border-slate-200 py-3 text-xs text-[#687482]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2">
           <Link href="/" className="hover:text-[#142B3B]">
